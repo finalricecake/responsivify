@@ -1,0 +1,5 @@
+<!doctype html>
+<html><head><title>Dynamic</title><style>body{margin:0}</style></head>
+<body><p>Content arrives later.</p>
+<script>setTimeout(()=>{const d=document.createElement('div');d.id='late';d.style.width='1100px';d.textContent='late wide block';document.body.appendChild(d)},300)</script>
+</body></html>

@@ -1,0 +1,36 @@
+# Responsivify
+
+Reflows fixed-width web pages to fit the current window at render time. Chrome and Firefox (Manifest V3).
+
+## Layout
+- `src/` – the extension (one shared base `manifest.json`).
+- `scripts/build.mjs` – writes `dist/chrome/` and `dist/firefox/` (adds the Firefox-only
+  `browser_specific_settings`, so Chrome no longer warns about an unknown key).
+- `test/` – Playwright regression suite against fixture pages in `test/fixtures/`.
+
+## Commands
+- `npm run build` – build `dist/chrome` and `dist/firefox`.
+- `npm run package` – build and zip: `dist/responsivify-<browser>-<version>.zip`.
+- `npm test` – build, then run the suite in Chromium with the extension loaded.
+- `npx web-ext lint --source-dir dist/firefox` – Mozilla's add-on linter (same checks as AMO).
+
+## Install (development)
+- Chrome / Edge: chrome://extensions -> Developer mode -> Load unpacked -> `dist/chrome`.
+- Firefox: about:debugging#/runtime/this-firefox -> Load Temporary Add-on -> `dist/firefox/manifest.json`.
+
+## Firefox add-on id
+The id in `scripts/build.mjs` (`GECKO_ID`) is the add-on's permanent identity on
+addons.mozilla.org. Never change it after the first upload.
+
+## How it works
+- Overflow-driven: only elements that stick out past the viewport are touched.
+- Fixed widths reset, floats unfloated, flex rows wrap, fixed grids become auto-fit,
+  layout tables stack, data tables scroll sideways, images/video/iframes scale.
+- Images squashed by `max-width:100%` plus an author height get their aspect ratio back
+  (object-fit crops and deliberate stretches are left alone).
+- Elements inside intentional scrollers and sliders are left alone.
+- Re-runs on window resize, DOM changes and media loads; on resize, marks are removed and
+  re-measured so content relaxes again when the window grows.
+- Injects `width=device-width` viewport meta when missing (matters on mobile browsers).
+- Auto mode skips pages that look responsive (device-width viewport or width media queries).
+  The popup lets you force it on, or turn it off, per site, and changes apply to open tabs live.

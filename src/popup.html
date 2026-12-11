@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>Responsivify</h1>
+  <label class="row">
+    <span>Enabled everywhere</span>
+    <input type="checkbox" id="enabled">
+  </label>
+  <hr>
+  <div id="siteBlock">
+    <div class="host" id="host"></div>
+    <label class="opt"><input type="radio" name="site" value="auto"> Auto <small>only fix pages that don't look responsive</small></label>
+    <label class="opt"><input type="radio" name="site" value="force"> Always on <small>fix this site even if it claims to be responsive</small></label>
+    <label class="opt"><input type="radio" name="site" value="off"> Off for this site</label>
+  </div>
+  <div id="noSite" hidden>Open a regular web page to set per-site options.</div>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "responsivify",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "package": "node scripts/build.mjs --zip",
+    "test": "node scripts/build.mjs && node --test --test-concurrency=1 test/*.test.mjs"
+  }
+}

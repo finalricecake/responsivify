@@ -1,0 +1,8 @@
+body{font:13px/1.4 system-ui,sans-serif;width:280px;margin:0;padding:12px 14px;color:#1f2937}
+h1{font-size:15px;margin:0 0 10px}
+hr{border:0;border-top:1px solid #e5e7eb;margin:10px 0}
+.row{display:flex;justify-content:space-between;align-items:center}
+.host{font-weight:600;margin-bottom:6px;word-break:break-all}
+.opt{display:block;margin:6px 0}
+.opt small{display:block;color:#6b7280;margin-left:22px}
+#noSite{color:#6b7280}

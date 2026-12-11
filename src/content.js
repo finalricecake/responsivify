@@ -1,0 +1,462 @@
+/*
+ * Responsivify content script.
+ *
+ * Runs at document_start, waits for the DOM, then reflows fixed-width layouts so
+ * they fit the current window. It is overflow-driven: it only touches elements
+ * that actually stick out past the viewport, and re-runs on resize and on DOM
+ * changes. Pages that already look responsive are left alone (unless forced).
+ */
+(() => {
+  'use strict';
+  if (window.__responsivifyLoaded) return;
+  window.__responsivifyLoaded = true;
+
+  const api = globalThis.browser ?? globalThis.chrome;
+  const HOST = location.hostname;
+
+  const VIEWPORT = 'width=device-width, initial-scale=1';
+  const STYLE_ID = '__responsivify-style';
+  const OWN_META = 'data-rsp-meta';
+
+  const A = {
+    fix: 'data-rsp-fix', // width/min-width/max-width reset
+    pos: 'data-rsp-pos', // absolutely positioned element pulled back on-screen
+    unfloat: 'data-rsp-unfloat',
+    wrap: 'data-rsp-wrap', // flex container allowed to wrap
+    grid: 'data-rsp-grid', // grid with fixed tracks -> auto-fit
+    data: 'data-rsp-data', // data table -> scroll horizontally
+    layout: 'data-rsp-layout', // layout table -> stack cells
+    clip: 'data-rsp-clip', // last resort: scroll inside the element
+    media: 'data-rsp-media', // image/video squashed by max-width: restore aspect ratio
+  };
+  const ALL_ATTRS = Object.values(A);
+
+  const MAX_PASSES = 6;
+  const MAX_SCAN = 20000;
+  const MAX_SIBLINGS = 30;
+
+  const CSS = `
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-wrap:break-word}
+img,video,canvas,picture,iframe,embed,object{max-width:100%}
+img,video{height:auto}
+pre{max-width:100%;overflow-x:auto}
+
+[${A.fix}]{width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;white-space:normal!important}
+[${A.fix}]:is(img,video,canvas,svg){height:auto!important}
+[${A.fix}]:is(iframe,embed,object){height:auto!important;aspect-ratio:16/9}
+[${A.pos}]{left:0!important;right:auto!important;margin-left:0!important;margin-right:0!important}
+[${A.unfloat}]{float:none!important;margin-left:0!important;margin-right:0!important}
+[${A.wrap}]{flex-wrap:wrap!important}
+[${A.grid}]{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))!important}
+[${A.clip}]{overflow-x:auto!important;max-width:100%!important}
+[${A.media}]{height:auto!important}
+
+table[${A.data}]{display:block!important;max-width:100%!important;overflow-x:auto!important;width:auto!important}
+
+table[${A.layout}],
+table[${A.layout}]>:is(tbody,thead,tfoot,tr),
+table[${A.layout}]>:is(tbody,thead,tfoot)>tr,
+table[${A.layout}]>tr>:is(td,th),
+table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
+  display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important
+}
+`;
+
+  // ---------------------------------------------------------------- state
+  let settings = { enabled: true, sites: {} };
+  let active = false;
+  let styleEl = null;
+  let viewportUndo = null;
+  let originalViewport; // undefined = not captured yet, null = page had none
+  let mo = null;
+  let debounceTimer = 0;
+  let lastRun = 0;
+
+  // ------------------------------------------------------------- settings
+  function normalize(s) {
+    const o = s && typeof s === 'object' ? s : {};
+    return { enabled: o.enabled !== false, sites: o.sites && typeof o.sites === 'object' ? o.sites : {} };
+  }
+  async function loadSettings() {
+    try {
+      const { settings: s } = await api.storage.local.get('settings');
+      return normalize(s);
+    } catch {
+      return normalize(null);
+    }
+  }
+  function mode() {
+    if (!settings.enabled) return 'off';
+    const m = settings.sites[HOST];
+    return m === 'off' || m === 'force' ? m : 'auto';
+  }
+
+  // ---------------------------------------------- "is it already responsive?"
+  const WIDTH_MQ = /(min|max)-(device-)?width|width\s*[<>]=?|\d\s*(px|em|rem)\s*[<>]=?\s*width/i;
+
+  function hasWidthMediaQueries() {
+    let budget = 8000;
+    const scan = (rules, depth) => {
+      for (const rule of rules) {
+        if (--budget < 0) return false;
+        if (rule.media && WIDTH_MQ.test(rule.media.mediaText || '')) return true;
+        if (depth < 3 && rule.cssRules && rule.cssRules.length && scan(rule.cssRules, depth + 1)) return true;
+      }
+      return false;
+    };
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules;
+      try {
+        rules = sheet.cssRules; // throws for cross-origin sheets
+      } catch {
+        continue;
+      }
+      if (rules && scan(rules, 0)) return true;
+    }
+    return false;
+  }
+
+  function pageViewportContent() {
+    if (originalViewport !== undefined) return originalViewport;
+    const m = document.querySelector(`meta[name="viewport" i]:not([${OWN_META}])`);
+    return m ? m.getAttribute('content') || '' : null;
+  }
+
+  function looksResponsive() {
+    const vp = pageViewportContent();
+    if (vp && /width\s*=\s*device-width/i.test(vp)) return true;
+    return hasWidthMediaQueries();
+  }
+
+  // -------------------------------------------------------------- viewport
+  function ensureViewport() {
+    if (viewportUndo) return;
+    const head = document.head || document.documentElement;
+    const existing = document.querySelector('meta[name="viewport" i]');
+    if (originalViewport === undefined) originalViewport = existing ? existing.getAttribute('content') || '' : null;
+    if (!existing) {
+      const m = document.createElement('meta');
+      m.name = 'viewport';
+      m.content = VIEWPORT;
+      m.setAttribute(OWN_META, '');
+      head.prepend(m);
+      viewportUndo = () => m.remove();
+    } else {
+      const old = existing.getAttribute('content');
+      existing.setAttribute('content', VIEWPORT);
+      viewportUndo = () => (old === null ? existing.removeAttribute('content') : existing.setAttribute('content', old));
+    }
+  }
+
+  // ------------------------------------------------------------------ core
+  function rootClipsOverflow() {
+    for (const el of [document.documentElement, document.body]) {
+      if (!el) continue;
+      const ox = getComputedStyle(el).overflowX;
+      if (ox === 'hidden' || ox === 'clip') return true;
+    }
+    return false;
+  }
+
+  function isClipped(el, vw, r, cs) {
+    for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const acs = getComputedStyle(a);
+      const ox = acs.overflowX;
+      if (ox === 'visible') continue;
+      if (a.getBoundingClientRect().right > vw + 1) continue; // ancestor itself overflows: not a real clip
+      if (ox === 'auto' || ox === 'scroll') return true; // legitimate scroller
+      // hidden/clip: skip sliders/carousels (transform or absolute tracks), not cut-off layouts
+      if (cs.transform !== 'none' || cs.position === 'absolute') return true;
+      if (!(r.left < vw - 1 && r.width > vw * 1.05)) return true;
+    }
+    return false;
+  }
+
+  function isDataTable(table) {
+    return !!table.querySelector(':scope > caption, :scope > thead, :scope > tbody > tr > th, :scope > tr > th');
+  }
+
+  function planPass(vw) {
+    const all = document.body ? document.body.querySelectorAll('*') : [];
+    const limit = Math.min(all.length, MAX_SCAN);
+    const cand = [];
+    const set = new Set();
+
+    const consider = (el) => {
+      if (el instanceof SVGElement && el.tagName.toLowerCase() !== 'svg') return;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;
+      if (r.left >= vw - 1) return; // fully off-screen to the right (drawers, carousels)
+      if (r.width > vw + 1 || r.right > vw + 1) {
+        cand.push({ el, r });
+        set.add(el);
+      }
+    };
+
+    if (document.body) consider(document.body);
+    for (let i = 0; i < limit; i++) consider(all[i]);
+
+    const plan = [];
+    for (const { el, r } of cand) {
+      let p = el.parentElement;
+      let nested = false;
+      while (p) {
+        if (set.has(p)) {
+          nested = true;
+          break;
+        }
+        p = p.parentElement;
+      }
+      if (nested) continue;
+
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (cs.position === 'fixed' && !(r.left >= -1 && r.left < vw - 20 && r.width > vw)) continue;
+      if (el !== document.body && isClipped(el, vw, r, cs)) continue;
+
+      const parent = el.parentElement;
+      const pcs = parent ? getComputedStyle(parent) : null;
+      const gridCols = (c) => (c.gridTemplateColumns && c.gridTemplateColumns !== 'none' ? c.gridTemplateColumns.split(/\s+/).length : 0);
+      const floating = cs.cssFloat && cs.cssFloat !== 'none';
+
+      plan.push({
+        el,
+        parent,
+        tag: el.tagName,
+        isData: el.tagName === 'TABLE' && isDataTable(el),
+        absolute: cs.position === 'absolute' && r.right > vw + 1,
+        floating,
+        siblings:
+          floating && parent
+            ? Array.from(parent.children)
+                .slice(0, MAX_SIBLINGS)
+                .filter((s) => s !== el && getComputedStyle(s).cssFloat !== 'none')
+            : [],
+        selfWrap: /flex/.test(cs.display) && cs.flexWrap === 'nowrap' && cs.flexDirection.startsWith('row'),
+        selfGrid: /grid/.test(cs.display) && gridCols(cs) > 1,
+        parentWrap: !!pcs && /flex/.test(pcs.display) && pcs.flexWrap === 'nowrap' && pcs.flexDirection.startsWith('row'),
+        parentGrid: !!pcs && /grid/.test(pcs.display) && gridCols(pcs) > 1,
+      });
+    }
+    return plan;
+  }
+
+  function applyPlan(plan) {
+    let changed = false;
+    const set = (el, attr) => {
+      if (el && !el.hasAttribute(attr)) {
+        el.setAttribute(attr, '');
+        changed = true;
+      }
+    };
+    for (const p of plan) {
+      const { el } = p;
+      if (p.tag === 'TABLE') {
+        if (el.hasAttribute(A.data) || el.hasAttribute(A.layout)) {
+          set(el, A.clip); // already reflowed but still too wide
+        } else {
+          set(el, p.isData ? A.data : A.layout);
+        }
+      } else if (el.hasAttribute(A.fix)) {
+        set(el, A.clip); // already reset but content is still wider than the viewport
+      } else {
+        set(el, A.fix);
+        if (p.absolute) set(el, A.pos);
+        if (p.floating) {
+          set(el, A.unfloat);
+          p.siblings.forEach((s) => set(s, A.unfloat));
+        }
+        if (p.selfWrap) set(el, A.wrap);
+        if (p.selfGrid) set(el, A.grid);
+      }
+      if (p.parentWrap) set(p.parent, A.wrap);
+      if (p.parentGrid) set(p.parent, A.grid);
+    }
+    return changed;
+  }
+
+  function overflowPasses() {
+    for (let pass = 0; pass < MAX_PASSES; pass++) {
+      const vw = document.documentElement.clientWidth;
+      if (!vw) return;
+      const root = document.scrollingElement || document.documentElement;
+      if (root.scrollWidth <= vw + 1 && !rootClipsOverflow()) return;
+      const plan = planPass(vw);
+      if (!plan.length || !applyPlan(plan)) return;
+    }
+  }
+
+  // The base stylesheet gives media max-width:100%, but an author height (e.g.
+  // #hero{height:400px}) then squashes it. Those elements never overflow, so the
+  // overflow passes miss them: find distorted media and let their height follow.
+  function fixSquashedMedia() {
+    const els = document.body ? document.body.querySelectorAll(`img:not([${A.media}]),video:not([${A.media}])`) : [];
+    for (let i = 0; i < Math.min(els.length, 2000); i++) {
+      const el = els[i];
+      const nw = el.naturalWidth || el.videoWidth;
+      const nh = el.naturalHeight || el.videoHeight;
+      if (!nw || !nh) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      const natural = nw / nh;
+      if (Math.abs(r.width / r.height - natural) / natural < 0.02) continue;
+      if (getComputedStyle(el).objectFit !== 'fill') continue; // cropping is intentional
+      // Only fix it if max-width is what squashed it (not a deliberate stretch).
+      const prev = el.style.getPropertyValue('max-width');
+      const prio = el.style.getPropertyPriority('max-width');
+      el.style.setProperty('max-width', 'none', 'important');
+      const free = el.getBoundingClientRect().width;
+      if (prev) el.style.setProperty('max-width', prev, prio);
+      else el.style.removeProperty('max-width');
+      if (!el.getAttribute('style')) el.removeAttribute('style');
+      if (free > r.width + 1) el.setAttribute(A.media, '');
+    }
+  }
+
+  function fixPass() {
+    if (!active) return;
+    lastRun = Date.now();
+    overflowPasses();
+    fixSquashedMedia();
+  }
+
+  function clearMarks() {
+    for (const a of ALL_ATTRS) document.querySelectorAll(`[${a}]`).forEach((e) => e.removeAttribute(a));
+  }
+
+  // Re-measure from scratch so elements can "un-shrink" when the window grows.
+  function reflow() {
+    if (!active) return;
+    clearMarks();
+    fixPass();
+  }
+
+  // ----------------------------------------------------------- observers
+  // One timer for everything. A pending full reflow (clear + re-measure) is never
+  // downgraded to a plain fixPass, or a DOM change right after a resize would stop
+  // the layout relaxing when the window grows.
+  let pendingFn = null;
+  function schedule(fn, delay) {
+    if (pendingFn === reflow) fn = reflow;
+    clearTimeout(debounceTimer);
+    pendingFn = fn;
+    const wait = Math.max(delay, 600 - (Date.now() - lastRun));
+    debounceTimer = setTimeout(() => {
+      pendingFn = null;
+      fn();
+    }, Math.max(wait, 0));
+  }
+  const onResize = () => schedule(reflow, 150);
+  const onMutations = (muts) => {
+    for (const m of muts) {
+      for (const n of m.addedNodes) {
+        if (n.nodeType === 1 && n.id !== STYLE_ID && !n.hasAttribute?.(OWN_META)) {
+          schedule(fixPass, 250);
+          return;
+        }
+      }
+    }
+  };
+
+  const onMediaLoad = (e) => {
+    if (e.target instanceof HTMLImageElement || e.target instanceof HTMLVideoElement) schedule(fixPass, 250);
+  };
+
+  function startObservers() {
+    window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('load', onMediaLoad, true);
+    document.addEventListener('loadedmetadata', onMediaLoad, true);
+    if (!mo) {
+      mo = new MutationObserver(onMutations);
+      mo.observe(document.documentElement, { childList: true, subtree: true });
+    }
+  }
+  function stopObservers() {
+    window.removeEventListener('resize', onResize);
+    document.removeEventListener('load', onMediaLoad, true);
+    document.removeEventListener('loadedmetadata', onMediaLoad, true);
+    if (mo) {
+      mo.disconnect();
+      mo = null;
+    }
+    clearTimeout(debounceTimer);
+    pendingFn = null;
+  }
+
+  // ------------------------------------------------------- apply / remove
+  function apply() {
+    if (active) return;
+    active = true;
+    styleEl = document.createElement('style');
+    styleEl.id = STYLE_ID;
+    styleEl.textContent = CSS;
+    (document.head || document.documentElement).appendChild(styleEl);
+    ensureViewport();
+    startObservers();
+    fixPass();
+  }
+
+  function remove() {
+    if (!active) return;
+    active = false;
+    stopObservers();
+    clearMarks();
+    styleEl?.remove();
+    styleEl = null;
+    viewportUndo?.();
+    viewportUndo = null;
+  }
+
+  function evaluate() {
+    const m = mode();
+    if (m === 'off') return remove();
+    if (m === 'force' || !looksResponsive()) {
+      if (active) reflow();
+      else apply();
+    } else {
+      remove();
+    }
+  }
+
+  // ------------------------------------------------------------------ boot
+  function waitForStylesheets(ms) {
+    const pending = Array.from(document.querySelectorAll('link[rel~="stylesheet" i]')).filter((l) => !l.sheet && !l.disabled);
+    if (!pending.length) return Promise.resolve();
+    return Promise.race([
+      Promise.all(
+        pending.map(
+          (l) =>
+            new Promise((res) => {
+              l.addEventListener('load', res, { once: true });
+              l.addEventListener('error', res, { once: true });
+            })
+        )
+      ),
+      new Promise((res) => setTimeout(res, ms)),
+    ]);
+  }
+
+  async function boot() {
+    settings = await loadSettings();
+    if (document.readyState === 'loading') {
+      await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
+    }
+    await waitForStylesheets(1500);
+    evaluate();
+    if (document.readyState !== 'complete') window.addEventListener('load', evaluate, { once: true });
+  }
+
+  try {
+    api.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.settings) {
+        settings = normalize(changes.settings.newValue);
+        if (document.readyState !== 'loading') evaluate();
+      }
+    });
+  } catch {
+    /* extension context invalidated */
+  }
+
+  boot();
+})();

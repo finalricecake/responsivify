@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><title>Legacy fixed-width</title>
+<style>
+body{margin:0;font-family:serif}
+#wrap{width:960px;margin:0 auto}
+#nav{display:flex;flex-wrap:nowrap;gap:10px}
+#nav a{flex:0 0 150px;background:#ccd}
+#side{float:left;width:240px;background:#eee}
+#main{float:left;width:700px}
+#cards{display:grid;grid-template-columns:220px 220px 220px;gap:10px}
+#scroller{width:300px;overflow-x:auto;white-space:nowrap}
+#scroller div{display:inline-block;width:200px;height:50px;background:#ddd}
+#big{width:800px;height:400px;display:block}
+</style></head>
+<body><div id="wrap">
+<div id="nav"><a>One</a><a>Two</a><a>Three</a><a>Four</a><a>Five</a><a>Six</a></div>
+<div id="side">Sidebar text</div>
+<div id="main">
+  <p>Main column text that should wrap nicely once the page has been reflowed to a narrow width.</p>
+  <img id="big" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Crect width='800' height='400' fill='%23c66'/%3E%3C/svg%3E" width="800" height="400">
+  <div id="cards"><div>A</div><div>B</div><div>C</div></div>
+  <div id="scroller"><div></div><div></div><div></div></div>
+</div>
+</div></body></html>

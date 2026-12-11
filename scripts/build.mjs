@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// Builds per-browser copies of the extension from src/ into dist/<browser>/.
+//   node scripts/build.mjs            -> dist/chrome, dist/firefox
+//   node scripts/build.mjs --zip      -> also dist/responsivify-<browser>-<version>.zip
+// GECKO_ID is the permanent addons.mozilla.org identity of the add-on: never change it
+// after the first upload, or Firefox treats it as a different add-on.
+import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const src = join(root, 'src');
+const dist = join(root, 'dist');
+const base = JSON.parse(readFileSync(join(src, 'manifest.json'), 'utf8'));
+
+const targets = {
+  chrome: (m) => m,
+  firefox: (m) => ({
+    ...m,
+    browser_specific_settings: {
+      gecko: {
+        id: GECKO_ID,
+        strict_min_version: '140.0',
+        // Required by addons.mozilla.org for new add-ons: Responsivify collects nothing.
+        data_collection_permissions: { required: ['none'] },
+      },
+      gecko_android: { strict_min_version: '142.0' },
+    },
+  }),
+};
+
+const GECKO_ID = '{b3d736bc-8f73-4abe-8f03-dda5a84bcb53}';
+
+const zip = process.argv.includes('--zip');
+for (const [name, transform] of Object.entries(targets)) {
+  const out = join(dist, name);
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  cpSync(src, out, { recursive: true });
+  writeFileSync(join(out, 'manifest.json'), JSON.stringify(transform(structuredClone(base)), null, 2) + '\n');
+  if (zip) {
+    const file = join(dist, `responsivify-${name}-${base.version}.zip`);
+    rmSync(file, { force: true });
+    execFileSync('zip', ['-qr', file, '.'], { cwd: out });
+  }
+  console.log(`built ${out}`);
+}
