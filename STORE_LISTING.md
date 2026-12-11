@@ -42,9 +42,24 @@ Some very unusual layouts may still need a sideways scroll. If a site looks wors
 ## Tags
 accessibility, mobile, layout, responsive, reader, zoom
 
-## Support / notes for reviewers
-No minified, bundled or remote code: content.js, popup.js, popup.html and popup.css are the hand-written sources.
-Permissions: "storage" for per-site settings; "activeTab" so the popup can read the current site's hostname; content script on http/https pages to reflow them.
+## Release notes: 0.2.1
+If 0.2.0 is already on AMO:
+
+> Adds the license (MIT) and privacy policy to the add-on package. No changes to how pages are reflowed.
+
+If 0.2.1 is the first version you submit:
+
+> First public release. Responsivify reflows fixed-width websites to fit your window or phone screen: wide columns, layout tables, grids, images and embeds are resized so you no longer need to scroll sideways. Pages that are already responsive are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
+
+## Notes to reviewer
+> Responsivify has no build-time code processing: content.js, popup.js, popup.html and popup.css are hand-written and shipped as-is. The only build step copies the files and adds browser_specific_settings to manifest.json. There is no remote code, no network requests, no eval, and no data collection (data_collection_permissions: none).
+>
+> Permissions:
+> - Content script on http/https pages: measures page layout and adds attributes and one stylesheet to elements that overflow the window. It never reads form data or sends anything.
+> - storage: saves the global on/off switch and per-site choices in storage.local.
+> - activeTab: lets the popup read the current tab's hostname to show per-site options.
+>
+> To test: open any old fixed-width site (no "width=device-width" viewport and no width media queries) and make the window narrow, about 400px. The page reflows instead of scrolling sideways. The toolbar popup switches the current site between Auto, Always on and Off, and the change applies live. A sample page is in the source repository at store/demo/index.html; serve it over http (e.g. `python3 -m http.server`), because content scripts don't run on file:// URLs.
 
 ## Privacy policy
 Optional on AMO (no data is collected). To include one, paste the text of `PRIVACY.md`.
