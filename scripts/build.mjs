@@ -38,6 +38,7 @@ for (const [name, transform] of Object.entries(targets)) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   cpSync(src, out, { recursive: true });
+  for (const doc of ['LICENSE', 'PRIVACY.md']) cpSync(join(root, doc), join(out, doc));
   writeFileSync(join(out, 'manifest.json'), JSON.stringify(transform(structuredClone(base)), null, 2) + '\n');
   if (zip) {
     const file = join(dist, `responsivify-${name}-${base.version}.zip`);
