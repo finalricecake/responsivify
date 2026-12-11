@@ -46,6 +46,9 @@ accessibility, mobile, layout, responsive, reader, zoom
 No minified, bundled or remote code: content.js, popup.js, popup.html and popup.css are the hand-written sources.
 Permissions: "storage" for per-site settings; "activeTab" so the popup can read the current site's hostname; content script on http/https pages to reflow them.
 
+## Privacy policy
+Optional on AMO (no data is collected). To include one, paste the text of `PRIVACY.md`.
+
 ## License
 MIT License (choose "MIT/X11 License" in the AMO form)
 

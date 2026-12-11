@@ -39,5 +39,9 @@ addons.mozilla.org. Never change it after the first upload.
 `STORE_LISTING.md` has the addons.mozilla.org text; `store/screenshots/` the screenshots
 (regenerate with `node store/screenshots.mjs` after `npm run build`).
 
+## Privacy
+Responsivify collects no data; see `PRIVACY.md`. If a change ever sends data anywhere, update
+`PRIVACY.md` and `data_collection_permissions` in `scripts/build.mjs` before releasing it.
+
 ## License
 MIT, see `LICENSE`.
