@@ -47,13 +47,14 @@ export function startServer() {
   });
 }
 
-export async function launch() {
+export async function launch(options = {}) {
   if (!existsSync(join(EXT, 'manifest.json'))) throw new Error('dist/chrome missing: run `npm run build` first');
   const userDataDir = mkdtempSync(join(tmpdir(), 'rsp-profile-'));
   const context = await chromium.launchPersistentContext(userDataDir, {
     headless: true,
     channel: 'chromium', // new headless mode, which supports extensions
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+    ...options,
   });
   return { context, extensionId: () => findExtensionId() };
 }

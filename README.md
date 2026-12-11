@@ -34,3 +34,10 @@ addons.mozilla.org. Never change it after the first upload.
 - Injects `width=device-width` viewport meta when missing (matters on mobile browsers).
 - Auto mode skips pages that look responsive (device-width viewport or width media queries).
   The popup lets you force it on, or turn it off, per site, and changes apply to open tabs live.
+
+## Store listing
+`STORE_LISTING.md` has the addons.mozilla.org text; `store/screenshots/` the screenshots
+(regenerate with `node store/screenshots.mjs` after `npm run build`).
+
+## License
+MIT, see `LICENSE`.

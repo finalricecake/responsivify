@@ -45,3 +45,10 @@ accessibility, mobile, layout, responsive, reader, zoom
 ## Support / notes for reviewers
 No minified, bundled or remote code: content.js, popup.js, popup.html and popup.css are the hand-written sources.
 Permissions: "storage" for per-site settings; "activeTab" so the popup can read the current site's hostname; content script on http/https pages to reflow them.
+
+## License
+MIT License (choose "MIT/X11 License" in the AMO form)
+
+## Screenshots (store/screenshots/, 1280x800)
+1. `1-before-after.png`: "The same fixed-width page in a phone-sized window, without and with Responsivify."
+2. `2-per-site-control.png`: "Choose Auto, Always on or Off for each site from the toolbar button."
