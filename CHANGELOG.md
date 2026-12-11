@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2
+- New icon, at 16, 32, 48, 96 and 128px.
+
 ## 0.2.1
 - Ship `LICENSE` (MIT) and `PRIVACY.md` inside the extension package.
 

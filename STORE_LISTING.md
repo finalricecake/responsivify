@@ -42,12 +42,12 @@ Some very unusual layouts may still need a sideways scroll. If a site looks wors
 ## Tags
 accessibility, mobile, layout, responsive, reader, zoom
 
-## Release notes: 0.2.1
-If 0.2.0 is already on AMO:
+## Release notes: 0.2.2
+If an earlier version is already on AMO:
 
-> Adds the license (MIT) and privacy policy to the add-on package. No changes to how pages are reflowed.
+> New icon. The add-on package now also includes the license (MIT) and privacy policy. No changes to how pages are reflowed.
 
-If 0.2.1 is the first version you submit:
+If 0.2.2 is the first version you submit:
 
 > First public release. Responsivify reflows fixed-width websites to fit your window or phone screen: wide columns, layout tables, grids, images and embeds are resized so you no longer need to scroll sideways. Pages that are already responsive are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 
@@ -63,6 +63,10 @@ If 0.2.1 is the first version you submit:
 
 ## Privacy policy
 Optional on AMO (no data is collected). To include one, paste the text of `PRIVACY.md`.
+
+## Icon
+`src/icons/icon128.png` is the listing icon. Source: `store/icon/icon.svg` (48px and up) and
+`store/icon/icon-small.svg` (16, 32px); regenerate with `node store/icon/render.mjs`.
 
 ## License
 MIT License (choose "MIT/X11 License" in the AMO form)

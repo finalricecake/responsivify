@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Responsivify",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Reflows fixed-width, non-responsive web pages to fit any window or phone screen as they render.",
   "permissions": [
     "storage",
@@ -24,12 +24,16 @@
     "default_title": "Responsivify",
     "default_popup": "popup.html",
     "default_icon": {
-      "48": "icons/icon48.png",
-      "128": "icons/icon128.png"
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
     }
   },
   "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
     "48": "icons/icon48.png",
+    "96": "icons/icon96.png",
     "128": "icons/icon128.png"
   }
 }
