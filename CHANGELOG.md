@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+- Popup shows the installed version and a status line for the current page: fixing it, left
+  alone as mobile-friendly (and why), switched off, or not running.
+- If Firefox has not given the add-on access to websites, the popup says so and offers an
+  "Allow access to websites" button (declares `host_permissions` so it can be requested).
+- Firefox test suite: the Firefox build is now tested in real Firefox, set up like Firefox for
+  Android; Chromium tests only cover the Chrome build.
+
 ## 0.3.0
 - Wide data tables on narrow screens become labelled cards, one per row (thumbnails beside the
   details, empty cells hidden). Small or unlabellable tables still scroll sideways.

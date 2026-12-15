@@ -1,4 +1,5 @@
 const api = globalThis.browser ?? globalThis.chrome;
+const SITES = ['http://*/*', 'https://*/*'];
 
 async function getSettings() {
   const { settings } = await api.storage.local.get('settings');
@@ -6,29 +7,115 @@ async function getSettings() {
   return { enabled: s.enabled !== false, sites: s.sites && typeof s.sites === 'object' ? s.sites : {} };
 }
 const save = (settings) => api.storage.local.set({ settings });
+const $ = (id) => document.getElementById(id);
+
+// The web page this popup is about. On Firefox for Android the popup can itself be the
+// active tab, so skip extension pages.
+async function currentTab() {
+  const isWeb = (t) => t && /^https?:/.test(t.url || '');
+  const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+  if (isWeb(tab)) return tab;
+  const others = await api.tabs.query({ active: true });
+  return others.find(isWeb) || null;
+}
+
+function ask(tabId) {
+  const reply = api.tabs.sendMessage(tabId, { type: 'responsivify-status' });
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500));
+  return Promise.race([reply, timeout]);
+}
+
+const MESSAGES = {
+  'responsive-viewport': 'Left alone: this page says it is mobile-friendly. Choose Always on to fix it anyway.',
+  'responsive-media': 'Left alone: this page has its own layouts for different window sizes. Choose Always on to fix it anyway.',
+  'off-site': 'Off for this site.',
+  'off-global': 'Turned off everywhere.',
+  starting: 'Still loading this page…',
+};
+
+function describe(s) {
+  if (s.decision === 'fixing' || s.decision === 'forced') {
+    const how = s.decision === 'forced' ? ' (Always on)' : '';
+    if (!s.fixes) return { text: `Active${how}: this page already fits, nothing to change.`, tone: 'ok' };
+    const n = `${s.fixes} change${s.fixes === 1 ? '' : 's'}`;
+    return { text: `Fixing this page${how}: ${n}.${s.overflows ? ' Some content is still wider than the screen.' : ''}`, tone: 'ok' };
+  }
+  return { text: MESSAGES[s.decision] || s.decision, tone: 'info' };
+}
+
+async function hasSiteAccess() {
+  try {
+    return await api.permissions.contains({ origins: SITES });
+  } catch {
+    return true; // can't tell: don't nag
+  }
+}
+
+function showNoAccess() {
+  $('status').textContent = 'Responsivify is not allowed to run on websites, so it cannot fix any pages.';
+  $('status').className = 'status warn';
+  $('grant').hidden = false;
+}
+
+async function showStatus(tab) {
+  const status = $('status');
+  $('grant').hidden = true;
+  try {
+    const s = await ask(tab.id);
+    const { text, tone } = describe(s);
+    status.textContent = text;
+    status.className = `status ${tone}`;
+  } catch {
+    if (!(await hasSiteAccess())) return showNoAccess();
+    status.textContent = 'Not running on this page yet. Reload the page, then open this again.';
+    status.className = 'status warn';
+  }
+}
 
 (async () => {
+  $('version').textContent = `Version ${api.runtime.getManifest().version}`;
   const settings = await getSettings();
-  const enabled = document.getElementById('enabled');
+  const enabled = $('enabled');
   enabled.checked = settings.enabled;
+
+  let tab = null;
+  try {
+    tab = await currentTab();
+  } catch {}
+  const host = tab ? new URL(tab.url).hostname : '';
+  const refresh = () => tab && setTimeout(() => showStatus(tab), 700);
+
   enabled.addEventListener('change', async () => {
     settings.enabled = enabled.checked;
     await save(settings);
+    refresh();
   });
 
-  let host = '';
-  try {
-    const [tab] = await api.tabs.query({ active: true, currentWindow: true });
-    const u = new URL(tab.url);
-    if (/^https?:$/.test(u.protocol)) host = u.hostname;
-  } catch {}
+  $('grant').addEventListener('click', async () => {
+    let ok = false;
+    try {
+      ok = await api.permissions.request({ origins: SITES });
+    } catch {}
+    if (!ok) return;
+    $('grant').hidden = true;
+    if (tab) {
+      $('status').textContent = 'Allowed. Reloading the page…';
+      await api.tabs.reload(tab.id);
+      setTimeout(() => showStatus(tab), 2500);
+    } else {
+      $('status').textContent = 'Allowed. Reload the page you want fixed.';
+      $('status').className = 'status ok';
+    }
+  });
 
   if (!host) {
-    document.getElementById('siteBlock').hidden = true;
-    document.getElementById('noSite').hidden = false;
+    $('siteBlock').hidden = true;
+    // Without site access Firefox also hides the tab's address, so check that first.
+    if (await hasSiteAccess()) $('noSite').hidden = false;
+    else showNoAccess();
     return;
   }
-  document.getElementById('host').textContent = host;
+  $('host').textContent = host;
   const current = settings.sites[host] === 'off' || settings.sites[host] === 'force' ? settings.sites[host] : 'auto';
   for (const r of document.querySelectorAll('input[name="site"]')) {
     r.checked = r.value === current;
@@ -36,6 +123,8 @@ const save = (settings) => api.storage.local.set({ settings });
       if (r.value === 'auto') delete settings.sites[host];
       else settings.sites[host] = r.value;
       await save(settings);
+      refresh();
     });
   }
+  showStatus(tab);
 })();

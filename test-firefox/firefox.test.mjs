@@ -1,0 +1,120 @@
+// Runs in real Firefox. See harness.mjs for the Android-like setup.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { launch, startServer, settle, metrics, POPUP } from './harness.mjs';
+
+let srv, d;
+before(async () => {
+  srv = await startServer();
+  d = await launch();
+});
+after(async () => {
+  await d?.quit();
+  srv?.close();
+});
+
+async function open(file) {
+  await d.get(srv.url(file));
+  await settle(d);
+}
+
+// Open the popup in its own window, like Firefox for Android does (the popup page is then
+// the active tab of that window), read the status line, and go back to the page.
+async function popupStatus() {
+  const page = await d.getWindowHandle();
+  await d.switchTo().newWindow('window');
+  await d.get(POPUP);
+  let s = { text: '', grant: false };
+  for (let i = 0; i < 30 && !s.text; i++) {
+    await d.sleep(100);
+    s = await d.executeScript(() => ({
+      text: document.getElementById('status').textContent,
+      grant: !document.getElementById('grant').hidden,
+      host: document.getElementById('host').textContent,
+      noSite: !document.getElementById('noSite').hidden,
+      version: document.getElementById('version').textContent,
+    }));
+  }
+  await d.close();
+  await d.switchTo().window(page);
+  return s;
+}
+
+test('without a viewport tag the page is laid out at desktop width (Android behaviour)', async () => {
+  const plain = await launch({ addon: false });
+  try {
+    await plain.get(srv.url('collection.html'));
+    await plain.sleep(500);
+    assert.equal((await metrics(plain)).layoutWidth, 980);
+  } finally {
+    await plain.quit();
+  }
+});
+
+test('BGG-style page is fixed: fits the screen, table becomes cards', async () => {
+  await open('collection.html');
+  const m = await metrics(d);
+  assert.ok(m.active, 'add-on should be active');
+  assert.ok(m.layoutWidth < 500, `layout width ${m.layoutWidth} is still desktop-sized`);
+  assert.ok(m.scrollWidth <= m.layoutWidth + 1, `horizontal scroll: ${m.scrollWidth} > ${m.layoutWidth}`);
+  const t = await d.executeScript(() => {
+    const table = document.getElementById('collectionitems');
+    return {
+      cards: table.hasAttribute('data-rsp-cards'),
+      avg: table.rows[5].querySelector('.collection_bggrating').getAttribute('data-rsp-label'),
+      widest: Math.max(...Array.from(table.querySelectorAll('td')).map((c) => c.getBoundingClientRect().right)),
+      vw: document.documentElement.clientWidth,
+    };
+  });
+  assert.equal(t.cards, true);
+  assert.equal(t.avg, 'Avg Rating');
+  assert.ok(t.widest <= t.vw + 1, `a cell sticks out to ${t.widest}`);
+});
+
+test('font inflation is switched off on fixed pages', async () => {
+  await open('collection.html');
+  const v = await d.executeScript(() => getComputedStyle(document.documentElement).getPropertyValue('-moz-text-size-adjust'));
+  assert.equal(v.trim(), 'none');
+});
+
+test('popup shows version and that the page is being fixed', async () => {
+  await open('collection.html');
+  const s = await popupStatus();
+  assert.equal(s.host, '127.0.0.1');
+  assert.match(s.version, /^Version \d+\.\d+\.\d+$/);
+  assert.match(s.text, /^Fixing this page: \d+ changes?\./);
+  assert.equal(s.grant, false);
+});
+
+test('popup explains when a page is left alone as mobile-friendly', async () => {
+  await open('responsive.html');
+  assert.equal((await metrics(d)).active, false);
+  const s = await popupStatus();
+  assert.match(s.text, /mobile-friendly/);
+});
+
+test('popup offers to grant access when website permission is missing', async () => {
+  // Revoke the optional MV3 host permission, as a user can in Firefox's add-on settings.
+  const page = await d.getWindowHandle();
+  await d.switchTo().newWindow('window');
+  await d.get(POPUP);
+  const removed = await d.executeAsyncScript((done) => {
+    browser.permissions.remove({ origins: ['http://*/*', 'https://*/*'] }).then(done, (e) => done(String(e)));
+  });
+  await d.close();
+  await d.switchTo().window(page);
+  assert.equal(removed, true);
+  try {
+    await open('collection.html'); // fresh load: content script must not be injected now
+    assert.equal((await metrics(d)).active, false, 'content script still ran without permission');
+    const s = await popupStatus();
+    assert.match(s.text, /not allowed to run on websites/);
+    assert.equal(s.grant, true, 'Allow button should be shown');
+    assert.equal(s.noSite, false, 'should not tell the user to open a web page');
+  } finally {
+    // permissions.request needs a user click on a prompt, which can't be automated here;
+    // put the permission back the way a fresh install has it by reinstalling.
+    await d.quit();
+    d = await launch();
+  }
+});

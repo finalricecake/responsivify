@@ -160,11 +160,12 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
     return desktopFallback;
   }
 
-  function looksResponsive() {
+  // Why the page counts as already responsive ('viewport' or 'media'), or '' if it doesn't.
+  function responsiveReason() {
     const vp = pageViewportContent();
-    if (vp && /width\s*=\s*device-width/i.test(vp)) return true;
-    if (inDesktopFallbackViewport()) return false;
-    return hasWidthMediaQueries();
+    if (vp && /width\s*=\s*device-width/i.test(vp)) return 'viewport';
+    if (inDesktopFallbackViewport()) return '';
+    return hasWidthMediaQueries() ? 'media' : '';
   }
 
   // -------------------------------------------------------------- viewport
@@ -495,15 +496,37 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
     viewportUndo = null;
   }
 
+  // What the last evaluate() decided, for the popup's status line.
+  let decision = 'starting';
+
   function evaluate() {
     const m = mode();
-    if (m === 'off') return remove();
-    if (m === 'force' || !looksResponsive()) {
+    if (m === 'off') {
+      decision = settings.enabled ? 'off-site' : 'off-global';
+      return remove();
+    }
+    const why = m === 'force' ? '' : responsiveReason();
+    if (!why) {
+      decision = m === 'force' ? 'forced' : 'fixing';
       if (active) reflow();
       else apply();
     } else {
+      decision = `responsive-${why}`;
       remove();
     }
+  }
+
+  function status() {
+    const root = document.scrollingElement || document.documentElement;
+    return {
+      version: api.runtime.getManifest().version,
+      decision,
+      active,
+      fixes: active ? document.querySelectorAll(ALL_ATTRS.map((a) => `[${a}]`).join(',')).length : 0,
+      layoutWidth: document.documentElement.clientWidth,
+      overflows: root.scrollWidth > document.documentElement.clientWidth + 1,
+      desktopFallback: !!desktopFallback,
+    };
   }
 
   // ------------------------------------------------------------------ boot
@@ -532,6 +555,15 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
     await waitForStylesheets(1500);
     evaluate();
     if (document.readyState !== 'complete') window.addEventListener('load', evaluate, { once: true });
+  }
+
+  try {
+    // The popup asks for a status line. Answer synchronously (works in Chrome and Firefox).
+    api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+      if (msg && msg.type === 'responsivify-status') sendResponse(status());
+    });
+  } catch {
+    /* extension context invalidated */
   }
 
   try {

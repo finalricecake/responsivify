@@ -42,14 +42,19 @@ Some very unusual layouts may still need a sideways scroll. If a site looks wors
 ## Tags
 accessibility, mobile, layout, responsive, reader, zoom
 
-## Release notes: 0.3.0
+## Release notes: 0.3.1
+If 0.3.0 is already on AMO:
+
+> The toolbar popup now shows what Responsivify is doing on the current page (fixing it, or why it left it alone), and the installed version. If Firefox hasn't given Responsivify access to websites, the popup says so and has a button to allow it.
+
 If an earlier version is already on AMO:
 
+> - The toolbar popup now shows what Responsivify is doing on the current page, the installed version, and a button to allow website access if Firefox hasn't granted it.
 > - Wide tables are much easier to read on phones: each row becomes a card labelled with the column names, with pictures beside the details and empty columns hidden. Turn the phone sideways or widen the window and the normal table comes back.
-> - Fixed: on phones, some fixed-width sites were wrongly treated as already mobile-friendly and left unfixed (for example boardgamegeek.com collection pages).
-> - Fixed: Firefox for Android no longer makes some text giant on pages Responsivify has reflowed.
+> - Fixed: on phones, some fixed-width sites were wrongly treated as already mobile-friendly and left unfixed.
+> - Firefox for Android's automatic text enlarging is switched off on pages Responsivify reflows, so text keeps its normal size.
 
-If 0.3.0 is the first version you submit:
+If 0.3.1 is the first version you submit:
 
 > First public release. Responsivify reflows fixed-width websites to fit your window or phone screen, so you no longer need to scroll sideways: wide columns, layout tables, grids, images and embeds are resized, and wide data tables on phones become easy-to-read cards labelled with the column names. Pages that are already mobile-friendly are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 
@@ -60,8 +65,10 @@ If 0.3.0 is the first version you submit:
 > - Content script on http/https pages: measures page layout, then adds data-rsp-* attributes and one stylesheet so that elements wider than the window fit. On pages without a mobile viewport tag it adds `<meta name="viewport" content="width=device-width, initial-scale=1">`. All changes are removed when the add-on is switched off for the site. It never reads form data and never sends anything anywhere.
 > - storage: saves the global on/off switch and per-site choices in storage.local.
 > - activeTab: lets the popup read the current tab's hostname to show per-site options.
+> - host_permissions (http/https): the same sites the content script matches. Declared so the popup can call permissions.request() from an "Allow access to websites" button if the user has not granted (or has revoked) site access; it adds no access beyond the content script's.
+> - The popup asks the content script for a status line with runtime.onMessage / tabs.sendMessage (what it decided for the page and how many elements it changed). Nothing is sent outside the browser.
 >
-> New in 0.3.0: on narrow screens, wide data tables are shown as one card per row. To label each value, the script copies the text of the table's header cells (e.g. "Avg Rating") into a data-rsp-label attribute on the matching cells, which CSS displays; nothing leaves the page. On reflowed pages it also sets -moz-text-size-adjust:none, so Firefox for Android's font inflation doesn't fight the new layout.
+> Since 0.3.0: on narrow screens, wide data tables are shown as one card per row. To label each value, the script copies the text of the table's header cells (e.g. "Avg Rating") into a data-rsp-label attribute on the matching cells, which CSS displays; nothing leaves the page. On reflowed pages it also sets -moz-text-size-adjust:none, so Firefox for Android's font inflation doesn't fight the new layout.
 >
 > To test: open any old fixed-width site (no "width=device-width" viewport) and make the window narrow, about 400px. The page reflows instead of scrolling sideways. The toolbar popup switches the current site between Auto, Always on and Off, and the change applies live. Sample pages are in the source repository: store/demo/index.html (general reflow) and test/fixtures/collection.html (a wide data table that becomes cards below 760px; in a desktop window choose Always on in the popup first, because its width media queries count as responsive on desktop, while on a phone Auto handles it). Serve them over http (e.g. `python3 -m http.server`), because content scripts don't run on file:// URLs.
 

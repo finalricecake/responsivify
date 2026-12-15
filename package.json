@@ -1,17 +1,20 @@
 {
   "name": "responsivify",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
     "package": "node scripts/build.mjs --zip",
-    "test": "node scripts/build.mjs && node --test --test-concurrency=1 test/*.test.mjs",
+    "test": "npm run test:chrome && npm run test:firefox",
+    "test:chrome": "node scripts/build.mjs && node --test --test-concurrency=1 test/*.test.mjs",
+    "test:firefox": "node scripts/build.mjs && node --test --test-concurrency=1 test-firefox/*.test.mjs",
     "lint": "node scripts/build.mjs && web-ext lint --source-dir dist/firefox --warnings-as-errors"
   },
   "devDependencies": {
     "playwright": "1.63.0",
+    "selenium-webdriver": "4.55.0",
     "web-ext": "10.10.0"
   }
 }

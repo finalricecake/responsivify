@@ -6,13 +6,18 @@ Reflows fixed-width web pages to fit the current window at render time. Chrome a
 - `src/` – the extension (one shared base `manifest.json`).
 - `scripts/build.mjs` – writes `dist/chrome/` and `dist/firefox/` (adds the Firefox-only
   `browser_specific_settings`, so Chrome no longer warns about an unknown key).
-- `test/` – Playwright regression suite against fixture pages in `test/fixtures/`.
+- `test/` – Chromium suite (Chrome build); `test-firefox/` – Firefox suite (Firefox build).
+  Both use the fixture pages in `test/fixtures/`.
 
 ## Commands
 Run `npm ci` first.
 - `npm run build` – build `dist/chrome` and `dist/firefox`.
 - `npm run package` – build and zip: `dist/responsivify-<browser>-<version>.zip`.
-- `npm test` – build, then run the suite in Chromium with the extension loaded.
+- `npm test` – both suites below.
+- `npm run test:chrome` – the Chrome build in Chromium (Playwright).
+- `npm run test:firefox` – the Firefox build in real Firefox, set up like Firefox for Android.
+  Needs `FIREFOX_BIN` (Firefox 128+) and `GECKODRIVER`. Firefox's font inflation can't be
+  reproduced in headless desktop Firefox, so only the CSS that disables it is checked.
 - `npm run lint` – build, then run Mozilla's add-on linter (same checks as AMO).
 
 ## Releasing

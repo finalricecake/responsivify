@@ -34,11 +34,19 @@ jobs:
 
       - run: npm ci
 
-      - name: Install Chromium for the tests
+      - name: Install Chromium (Chrome build tests only)
         run: npx playwright install --with-deps chromium
 
-      - name: Test
-        run: npm test
+      - name: Test the Chrome build in Chromium
+        run: npm run test:chrome
+
+      - name: Test the Firefox build in Firefox
+        # Firefox and geckodriver come preinstalled on GitHub's ubuntu runners.
+        run: |
+          export FIREFOX_BIN="$(command -v firefox)"
+          export GECKODRIVER="$GECKOWEBDRIVER/geckodriver"
+          "$FIREFOX_BIN" --version
+          npm run test:firefox
 
       - name: Lint with Mozilla's add-on checker
         run: npm run lint

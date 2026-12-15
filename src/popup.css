@@ -6,3 +6,9 @@ hr{border:0;border-top:1px solid #e5e7eb;margin:10px 0}
 .opt{display:block;margin:6px 0}
 .opt small{display:block;color:#6b7280;margin-left:22px}
 #noSite{color:#6b7280}
+.status{margin-top:10px;padding:8px 10px;border-radius:6px;background:#f3f4f6;color:#374151}
+.status:empty{display:none}
+.status.ok{background:#ecfdf3;color:#166534}
+.status.warn{background:#fef3c7;color:#92400e}
+#grant{margin-top:8px;width:100%;padding:8px;font:inherit;font-weight:600;border:0;border-radius:6px;background:#2c6e72;color:#fff}
+.version{margin-top:10px;color:#9ca3af;font-size:11px}
