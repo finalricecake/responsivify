@@ -7,6 +7,11 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "package": "node scripts/build.mjs --zip",
-    "test": "node scripts/build.mjs && node --test --test-concurrency=1 test/*.test.mjs"
+    "test": "node scripts/build.mjs && node --test --test-concurrency=1 test/*.test.mjs",
+    "lint": "node scripts/build.mjs && web-ext lint --source-dir dist/firefox --warnings-as-errors"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "web-ext": "10.10.0"
   }
 }

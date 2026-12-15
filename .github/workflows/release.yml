@@ -1,0 +1,64 @@
+# Publish a release on GitHub (Releases -> Draft a new release, tag e.g. v0.3.1) and this
+# workflow checks it, builds the add-on packages and attaches them to the release.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch: # manual dry run from the Actions tab: builds and checks, uploads nothing
+
+permissions:
+  contents: write # attach files to the release
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the tag matches the add-on version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(node -p "require('./src/manifest.json').version")
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error::Release tag $TAG does not match src/manifest.json version $version. Bump the version in src/manifest.json (and package.json), push, then publish a release tagged v$version."
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Install Chromium for the tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Test
+        run: npm test
+
+      - name: Lint with Mozilla's add-on checker
+        run: npm run lint
+
+      - name: Build packages
+        run: |
+          npm run package
+          version=$(node -p "require('./src/manifest.json').version")
+          git archive --format=zip --prefix=responsivify/ -o "dist/responsivify-source-$version.zip" HEAD
+          ls -l dist/*.zip
+
+      - name: Attach packages to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/*.zip --clobber
+
+      - name: Keep packages as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: responsivify-packages
+          path: dist/*.zip

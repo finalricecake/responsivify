@@ -9,10 +9,22 @@ Reflows fixed-width web pages to fit the current window at render time. Chrome a
 - `test/` – Playwright regression suite against fixture pages in `test/fixtures/`.
 
 ## Commands
+Run `npm ci` first.
 - `npm run build` – build `dist/chrome` and `dist/firefox`.
 - `npm run package` – build and zip: `dist/responsivify-<browser>-<version>.zip`.
 - `npm test` – build, then run the suite in Chromium with the extension loaded.
-- `npx web-ext lint --source-dir dist/firefox` – Mozilla's add-on linter (same checks as AMO).
+- `npm run lint` – build, then run Mozilla's add-on linter (same checks as AMO).
+
+## Releasing
+1. Bump `version` in `src/manifest.json` and `package.json`, add a `CHANGELOG.md` entry, push to `main`.
+2. On GitHub: Releases -> Draft a new release -> tag `v<version>` (e.g. `v0.3.1`, created on publish,
+   target `main`) -> Publish.
+3. The Release workflow (`.github/workflows/release.yml`) checks the tag matches the manifest
+   version, runs the tests and Mozilla's linter, then attaches
+   `responsivify-firefox-<version>.zip` (upload this to addons.mozilla.org),
+   `responsivify-chrome-<version>.zip` and `responsivify-source-<version>.zip` to the release.
+   If any check fails, nothing is attached: fix it, then re-run the workflow from the Actions tab.
+   It can also be run by hand from the Actions tab to build and check without a release.
 
 ## Install (development)
 - Chrome / Edge: chrome://extensions -> Developer mode -> Load unpacked -> `dist/chrome`.
