@@ -56,7 +56,9 @@ export async function launch({ phone = true, addon = true } = {}) {
   const binary = process.env.FIREFOX_BIN;
   const driverPath = process.env.GECKODRIVER;
   if (!binary || !driverPath) throw new Error('set FIREFOX_BIN and GECKODRIVER');
-  const o = new firefox.Options().setBinary(binary).addArguments('-headless');
+  // -remote-allow-system-access lets tests open the popup page through Firefox's own UI code
+  // (Firefox 138+ refuses to navigate to moz-extension:// URLs from WebDriver otherwise).
+  const o = new firefox.Options().setBinary(binary).addArguments('-headless', '-remote-allow-system-access');
   const prefs = {
     'extensions.webextensions.uuids': JSON.stringify({ [ADDON_ID]: ADDON_UUID }),
     'browser.shell.checkDefaultBrowser': false,
@@ -102,6 +104,31 @@ export async function settle(driver, quietMs = 800, maxMs = 6000) {
       since = Date.now();
     } else if (Date.now() - since >= quietMs) return;
   }
+}
+
+// Open a page of the add-on (e.g. the popup) in a new window, the way Firefox itself would,
+// and switch to it. Returns the handle of the window that was active before.
+export async function openAddonPage(driver, url) {
+  const before = await driver.getAllWindowHandles();
+  const previous = await driver.getWindowHandle();
+  await driver.setContext(firefox.Context.CHROME);
+  try {
+    await driver.executeScript((u) => {
+      const win = Services.wm.getMostRecentWindow('navigator:browser');
+      win.openTrustedLinkIn(u, 'window');
+    }, url);
+  } finally {
+    await driver.setContext(firefox.Context.CONTENT);
+  }
+  let handle;
+  for (let i = 0; i < 50 && !handle; i++) {
+    await driver.sleep(100);
+    handle = (await driver.getAllWindowHandles()).find((h) => !before.includes(h));
+  }
+  if (!handle) throw new Error(`could not open ${url}`);
+  await driver.switchTo().window(handle);
+  for (let i = 0; i < 50 && !(await driver.getCurrentUrl()).startsWith('moz-extension:'); i++) await driver.sleep(100);
+  return previous;
 }
 
 export const metrics = (driver) =>

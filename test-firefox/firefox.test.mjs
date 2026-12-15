@@ -1,7 +1,7 @@
 // Runs in real Firefox. See harness.mjs for the Android-like setup.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { launch, startServer, settle, metrics, POPUP } from './harness.mjs';
+import { launch, startServer, settle, metrics, openAddonPage, POPUP } from './harness.mjs';
 
 let srv, d;
 before(async () => {
@@ -21,9 +21,7 @@ async function open(file) {
 // Open the popup in its own window, like Firefox for Android does (the popup page is then
 // the active tab of that window), read the status line, and go back to the page.
 async function popupStatus() {
-  const page = await d.getWindowHandle();
-  await d.switchTo().newWindow('window');
-  await d.get(POPUP);
+  const page = await openAddonPage(d, POPUP);
   let s = { text: '', grant: false };
   for (let i = 0; i < 30 && !s.text; i++) {
     await d.sleep(100);
@@ -55,7 +53,10 @@ test('BGG-style page is fixed: fits the screen, table becomes cards', async () =
   await open('collection.html');
   const m = await metrics(d);
   assert.ok(m.active, 'add-on should be active');
-  assert.ok(m.layoutWidth < 500, `layout width ${m.layoutWidth} is still desktop-sized`);
+  // Phone-style layout: as wide as the window (headless Firefox 161 won't go below 500px),
+  // not the 980px desktop width.
+  const inner = await d.executeScript(() => window.innerWidth);
+  assert.ok(m.layoutWidth < 980 && m.layoutWidth <= inner, `layout width ${m.layoutWidth} is still desktop-sized`);
   assert.ok(m.scrollWidth <= m.layoutWidth + 1, `horizontal scroll: ${m.scrollWidth} > ${m.layoutWidth}`);
   const t = await d.executeScript(() => {
     const table = document.getElementById('collectionitems');
@@ -95,9 +96,7 @@ test('popup explains when a page is left alone as mobile-friendly', async () => 
 
 test('popup offers to grant access when website permission is missing', async () => {
   // Revoke the optional MV3 host permission, as a user can in Firefox's add-on settings.
-  const page = await d.getWindowHandle();
-  await d.switchTo().newWindow('window');
-  await d.get(POPUP);
+  const page = await openAddonPage(d, POPUP);
   const removed = await d.executeAsyncScript((done) => {
     browser.permissions.remove({ origins: ['http://*/*', 'https://*/*'] }).then(done, (e) => done(String(e)));
   });
