@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.4
+- Tidier table cards: each row is a rounded card with the picture on the left, the first value
+  (e.g. the game's name) as a bold heading, and the other values in one aligned column with
+  smaller, lighter labels.
+- Labels read header text as displayed, so "Your<br>Rating" becomes "Your Rating".
+
 ## 0.3.3
 - Wide data tables that sit inside their own sideways-scrolling box (as on boardgamegeek.com
   collection pages) now become cards on narrow screens too. Before, the page itself fitted, so

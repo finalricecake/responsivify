@@ -43,7 +43,9 @@ test('wide data table becomes labelled cards on a phone', async () => {
       avgLabel: cell('collection_bggrating').getAttribute('data-rsp-label'),
       commentLabel: cell('collection_comment').getAttribute('data-rsp-label'),
       versionHidden: getComputedStyle(cell('collection_version')).display === 'none',
-      thumbFloat: getComputedStyle(cell('collection_thumbnail')).float,
+      thumbColumn: getComputedStyle(cell('collection_thumbnail')).gridColumnStart,
+      yourLabel: cell('collection_rating').getAttribute('data-rsp-label'),
+      title: cell('collection_objectname').hasAttribute('data-rsp-title'),
       widest: Math.max(...Array.from(table.querySelectorAll('td')).map((c) => c.getBoundingClientRect().right)),
     };
   });
@@ -52,7 +54,9 @@ test('wide data table becomes labelled cards on a phone', async () => {
   assert.equal(t.avgLabel, 'Avg Rating');
   assert.equal(t.commentLabel, 'Comment');
   assert.equal(t.versionHidden, true, 'empty cells hidden');
-  assert.equal(t.thumbFloat, 'left', 'thumbnail sits beside the details');
+  assert.equal(t.thumbColumn, '1', 'thumbnail in the left column of the card');
+  assert.equal(t.yourLabel, 'Your Rating', 'a <br> in the header becomes a space');
+  assert.equal(t.title, true, 'game name is the card heading');
   assert.ok(t.widest <= 413, `a cell sticks out to ${t.widest}`);
   await page.close();
 });
@@ -71,7 +75,8 @@ test('cards revert to a normal table when the screen gets wide', async () => {
   await settle(page);
   const cards = await page.$eval('#collectionitems', (t) => t.hasAttribute('data-rsp-cards'));
   assert.equal(cards, false);
-  assert.equal(await page.$$eval('[data-rsp-label],[data-rsp-empty],[data-rsp-head],[data-rsp-thumb]', (e) => e.length), 0);
+  assert.equal(await page.$$eval('[data-rsp-label],[data-rsp-empty],[data-rsp-head],[data-rsp-thumb],[data-rsp-thumbrow],[data-rsp-title]', (e) => e.length), 0);
+  assert.equal(await page.$$eval('tr', (rows) => rows.filter((r) => r.hasAttribute('style')).length), 0, 'row styles left behind');
   await page.close();
 });
 

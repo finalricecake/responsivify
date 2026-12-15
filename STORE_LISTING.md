@@ -42,6 +42,14 @@ Some very unusual layouts may still need a sideways scroll. If a site looks wors
 ## Tags
 accessibility, mobile, layout, responsive, reader, zoom
 
+## Release notes: 0.3.4
+If 0.3.1 is the latest version on AMO:
+
+> - Fixed: on some sites (for example boardgamegeek.com) pages stayed shrunk to fit with tiny text, even with Always on. Responsivify now makes sure its phone-width setting isn't overridden by the site.
+> - Wide tables that scroll sideways inside their own box now turn into cards on phones too.
+> - Tidier cards: picture on the left, the name as a heading, and the details neatly aligned beside it.
+> - The popup shows how wide the page is laid out compared with your screen.
+
 ## Release notes: 0.3.3
 If 0.3.2 is already on AMO:
 
@@ -69,27 +77,23 @@ If 0.3.1 is the first version you submit:
 > First public release. Responsivify reflows fixed-width websites to fit your window or phone screen, so you no longer need to scroll sideways: wide columns, layout tables, grids, images and embeds are resized, and wide data tables on phones become easy-to-read cards labelled with the column names. Pages that are already mobile-friendly are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 
 ## Notes to reviewer
-AMO limit: 3000 characters (this text: 2894).
+AMO limit: 3000 characters (this text: 2507).
 
-> Changes in 0.3.3 (content.js): on screens up to 760px wide, data tables more than 1.25 times the screen width that sit inside their own scrolling box (so the page itself doesn't overflow) are also shown as one card per row, using the same header-label logic as before. Other scrollers are untouched. Test page: test/fixtures/collection-scroll.html.
->
-> Changes in 0.3.2 (content.js, popup.js, popup.html, popup.css):
-> - Viewport: the content script used to edit the page's own viewport tag. Now it never edits the page's tags. It appends its own <meta name="viewport" content="width=device-width, initial-scale=1"> to the end of <head>, and a MutationObserver moves it back to the end if the page adds or changes a viewport tag (at most 50 times per page). Some sites add a desktop-width tag from script, which otherwise wins. Turning the add-on off for the site removes the tag and the observer.
-> - The popup shows the page's layout width next to the screen width, and warns when a page is still laid out far wider than the screen.
->
-> 0.3.1 added the popup status line: the popup asks the content script (tabs.sendMessage / runtime.onMessage) what it decided for the tab and how many elements it changed. No page content is sent. It also declared host_permissions for http/https, the same patterns as the content script, so the popup can offer an "Allow access to websites" button (permissions.request() on click) when site access was not granted or was revoked.
+> Changes since 0.3.1 (content.js, popup.js, popup.html, popup.css):
+> - Viewport: the content script no longer edits the page's own viewport tags. It appends its own <meta name="viewport" content="width=device-width, initial-scale=1"> to the end of <head>, and a MutationObserver moves it back to the end if the page adds or changes a viewport tag (at most 50 times per page), because some sites add a desktop-width tag from script that would otherwise win. Turning the add-on off for the site removes the tag and the observer.
+> - On screens up to 760px wide, data tables much wider than the screen that sit inside their own scrolling box are also shown as cards, one per row. Labels are copied from the header cells (innerText) into data-rsp-label attributes that CSS displays. Card rows with a picture get one inline custom property, --rsp-span, removed with the other marks. Other scrollers are untouched.
+> - Popup: shows the page's layout width next to the screen width.
 >
 > No build-time code processing: content.js, popup.js, popup.html and popup.css are hand-written and shipped as-is. The build only copies files (plus LICENSE and PRIVACY.md) and adds browser_specific_settings to manifest.json. No remote code, network requests, eval or innerHTML, and no data collection (data_collection_permissions: none). Source: https://github.com/finalricecake/responsivify
 >
 > Permissions:
-> - Content script (http/https): measures layout, then adds data-rsp-* attributes, one stylesheet and the viewport tag above so elements wider than the window fit. All changes are undone when the add-on is off for the site. It never reads form data or sends anything.
-> - storage: the on/off switch and per-site choices, in storage.local.
+> - Content script (http/https): measures layout, then adds data-rsp-* attributes, one stylesheet and the viewport tag above so content fits the window. Everything is undone when the add-on is off for the site. It never reads form data or sends anything.
+> - storage: on/off switch and per-site choices, in storage.local.
 > - activeTab: lets the popup read the current tab's hostname.
-> - host_permissions: see above.
+> - host_permissions (http/https, same patterns as the content script): lets the popup offer an "Allow access to websites" button (permissions.request() on click) when site access is missing.
+> - The popup gets a status line from the content script via tabs.sendMessage / runtime.onMessage: its decision for the tab and how many elements it changed. No page content is sent.
 >
-> Wide data tables on narrow screens become one card per row; labels are copied from the table's header cells into data-rsp-label attributes that CSS displays. Reflowed pages get -moz-text-size-adjust:none so font inflation doesn't fight the layout.
->
-> To test: open an old fixed-width page in a window about 400px wide; it reflows instead of scrolling sideways, and the popup shows its status. Sample pages in the source repo: test/fixtures/collection.html (table becomes cards) and test/fixtures/vp-late.html (adds a width=1024 viewport tag after load). Serve them over http, e.g. python3 -m http.server.
+> To test: open an old fixed-width page in a window about 400px wide; it reflows instead of scrolling sideways, and the popup shows the status. Test pages in the source repo, served over http (e.g. python3 -m http.server): test/fixtures/collection-scroll.html (table in a scrolling box becomes cards) and test/fixtures/vp-late.html (page adds a width=1024 viewport tag after load).
 
 ## Privacy policy
 Optional on AMO (no data is collected). To include one, paste the text of `PRIVACY.md`.

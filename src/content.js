@@ -32,7 +32,9 @@
     head: 'data-rsp-head', // header row of a cards table (hidden; its text becomes labels)
     label: 'data-rsp-label', // cell label, taken from its column header
     empty: 'data-rsp-empty', // empty cell in a cards table (hidden)
-    thumb: 'data-rsp-thumb', // image-only cell in a cards table (floated beside the rest)
+    thumb: 'data-rsp-thumb', // image-only cell in a cards table (left column of the card)
+    thumbRow: 'data-rsp-thumbrow', // card row that has a picture cell
+    title: 'data-rsp-title', // first value of a card, shown as its heading without a label
   };
   const ALL_ATTRS = Object.values(A);
 
@@ -64,20 +66,30 @@ pre{max-width:100%;overflow-x:auto}
 table[${A.data}]{display:block!important;max-width:100%!important;overflow-x:auto!important;width:auto!important}
 
 table[${A.cards}],
-table[${A.cards}]>:is(thead,tbody,tfoot){display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+table[${A.cards}]>:is(thead,tbody,tfoot){display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;border:0!important}
+/* each row is a card: picture (if any) on the left, then the title and the labelled values */
 table[${A.cards}]>tr,
-table[${A.cards}]>:is(thead,tbody,tfoot)>tr{display:flow-root!important;padding:.5em 0!important;border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)!important}
+table[${A.cards}]>:is(thead,tbody,tfoot)>tr{
+  display:grid!important;grid-template-columns:minmax(0,1fr);column-gap:.75em;align-items:start;
+  margin:0 0 .6em!important;padding:.6em .5em!important;box-sizing:border-box!important;
+  border:1px solid color-mix(in srgb,currentColor 18%,transparent)!important;border-radius:10px!important;
+  background:color-mix(in srgb,currentColor 4%,transparent)!important
+}
+table[${A.cards}] tr[${A.thumbRow}]{grid-template-columns:auto minmax(0,1fr)}
 table[${A.cards}] tr[${A.head}]{display:none!important}
 table[${A.cards}]>tr>:is(td,th),
 table[${A.cards}]>:is(thead,tbody,tfoot)>tr>:is(td,th){
   display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;height:auto!important;box-sizing:border-box!important;
-  border:0!important;padding:.15em .5em!important;text-align:start!important;white-space:normal!important
+  border:0!important;padding:.15em .25em!important;margin:0!important;text-align:start!important;white-space:normal!important;background:none!important
 }
-table[${A.cards}] [${A.label}]{display:flex!important;gap:.75em;align-items:baseline}
+table[${A.cards}] tr[${A.thumbRow}]>:not([${A.thumb}]){grid-column:2}
+table[${A.cards}] [${A.thumb}]{grid-column:1;grid-row:1 / span var(--rsp-span,1)}
+table[${A.cards}] [${A.thumb}] :is(img,svg,picture,video,canvas){max-width:min(28vw,96px)!important;height:auto!important}
+table[${A.cards}] [${A.title}]{font-weight:600;font-size:1.05em;padding-bottom:.3em!important}
+table[${A.cards}] [${A.label}]{display:flex!important;gap:.6em;align-items:baseline}
 table[${A.cards}] [${A.label}]>*{min-width:0}
-table[${A.cards}] [${A.label}]::before{content:attr(${A.label});flex:0 0 7.5em;font-weight:bold;opacity:.7}
+table[${A.cards}] [${A.label}]::before{content:attr(${A.label});flex:0 0 min(7.5em,40%);font-size:.85em;font-weight:600;opacity:.65}
 table[${A.cards}] [${A.empty}]{display:none!important}
-table[${A.cards}] [${A.thumb}]{float:left!important;max-width:35%!important;margin-inline-end:.5em!important}
 
 table[${A.layout}],
 table[${A.layout}]>:is(tbody,thead,tfoot,tr),
@@ -270,7 +282,7 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
     for (const r of rows) for (const c of r.cells) if (c.rowSpan > 1) return null; // can't map columns
     const labels = [];
     for (const c of head.cells) {
-      const text = (c.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      const text = cellText(c).slice(0, 40);
       for (let i = 0; i < c.colSpan; i++) labels.push(text);
     }
     if (labels.filter(Boolean).length < 2) return null;
@@ -279,24 +291,46 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
 
   const HAS_CONTENT = 'img,svg,input,button,select,textarea,video,canvas,iframe,object,embed';
 
+  // A header cell's text as it is shown: line breaks (e.g. "Your<br>Rating") become spaces
+  // and hidden parts are skipped. innerText needs layout; fall back to textContent.
+  function cellText(c) {
+    const t = typeof c.innerText === 'string' && c.innerText.trim() ? c.innerText : c.textContent || '';
+    return t.replace(/\s+/g, ' ').trim();
+  }
+
   function applyCards(table, { headRows, labels }) {
     table.setAttribute(A.cards, '');
     for (const r of headRows) r.setAttribute(A.head, '');
     for (const r of table.rows) {
       if (headRows.includes(r)) continue;
       let col = 0;
+      let thumb = null;
+      let titled = false;
+      let shown = 0;
       for (const c of r.cells) {
         const label = labels[col];
         col += c.colSpan;
-        if (!(c.textContent || '').trim() && !c.querySelector(HAS_CONTENT)) {
+        const hasText = !!(c.textContent || '').trim();
+        if (!hasText && !c.querySelector(HAS_CONTENT)) {
           c.setAttribute(A.empty, '');
           continue;
         }
-        if (!(c.textContent || '').trim() && c.querySelector('img,svg,picture,video,canvas')) {
-          c.setAttribute(A.thumb, ''); // picture only: no label, sits beside the details
+        if (!hasText && !thumb && c.querySelector('img,svg,picture,video,canvas')) {
+          thumb = c; // picture only: left column of the card, no label
+          c.setAttribute(A.thumb, '');
+          continue;
+        }
+        shown++;
+        if (!titled && hasText) {
+          titled = true; // first value is the card's heading (e.g. the game's name)
+          c.setAttribute(A.title, '');
           continue;
         }
         if (label) c.setAttribute(A.label, label);
+      }
+      if (thumb) {
+        r.setAttribute(A.thumbRow, '');
+        r.style.setProperty('--rsp-span', String(Math.max(shown, 1)));
       }
     }
   }
@@ -478,6 +512,10 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
   }
 
   function clearMarks() {
+    document.querySelectorAll(`[${A.thumbRow}]`).forEach((r) => {
+      r.style.removeProperty('--rsp-span');
+      if (!r.getAttribute('style')) r.removeAttribute('style');
+    });
     for (const a of ALL_ATTRS) document.querySelectorAll(`[${a}]`).forEach((e) => e.removeAttribute(a));
   }
 

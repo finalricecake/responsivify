@@ -201,3 +201,45 @@ test('ordinary scrolling content is still left alone', async () => {
   assert.deepEqual(r.marks, []);
   assert.equal(r.scrolls, true);
 });
+
+test('cards: name as heading, labels from headers with <br> as a space, values aligned', async () => {
+  await open('collection-scroll.html');
+  const c = await d.executeScript(() => {
+    const row = document.getElementById('collectionitems').rows[5];
+    const cell = (cls) => row.querySelector('.' + cls);
+    const valueLeft = (el) => {
+      // left edge of the value: first child element, or the text after the label
+      const kid = el.firstElementChild;
+      if (kid) return Math.round(kid.getBoundingClientRect().left);
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return Math.round(r.getClientRects()[0].left);
+    };
+    return {
+      title: cell('collection_objectname').hasAttribute('data-rsp-title'),
+      titleLabel: cell('collection_objectname').getAttribute('data-rsp-label'),
+      your: cell('collection_rating').getAttribute('data-rsp-label'),
+      lefts: ['collection_rating', 'collection_bggrating', 'collection_status', 'collection_comment'].map((k) => valueLeft(cell(k))),
+      thumbRight: Math.round(cell('collection_thumbnail').getBoundingClientRect().right),
+      detailsLeft: Math.round(cell('collection_status').getBoundingClientRect().left),
+    };
+  });
+  assert.equal(c.title, true);
+  assert.equal(c.titleLabel, null, 'heading has no label');
+  assert.equal(c.your, 'Your Rating');
+  assert.ok(Math.max(...c.lefts) - Math.min(...c.lefts) <= 2, `values not aligned: ${c.lefts}`);
+  assert.ok(c.detailsLeft >= c.thumbRight, 'details sit to the right of the picture');
+});
+
+test('cards are fully removed when the window gets wide', async () => {
+  await open('collection-scroll.html');
+  await d.manage().window().setRect({ width: 1280, height: 900 });
+  await d.sleep(500);
+  await settle(d);
+  const r = await d.executeScript(() => ({
+    marks: document.querySelectorAll('[data-rsp-cards],[data-rsp-label],[data-rsp-title],[data-rsp-thumb],[data-rsp-thumbrow],[data-rsp-empty],[data-rsp-head]').length,
+    styled: [...document.querySelectorAll('tr')].filter((tr) => tr.style.getPropertyValue('--rsp-span') || tr.hasAttribute('style')).length,
+  }));
+  await d.manage().window().setRect({ width: 412, height: 915 });
+  assert.deepEqual(r, { marks: 0, styled: 0 });
+});
