@@ -117,3 +117,59 @@ test('popup offers to grant access when website permission is missing', async ()
     d = await launch();
   }
 });
+
+// Sites that add or rewrite their own viewport tag from script (as BGG appears to) must not
+// win over ours, or the page stays laid out at desktop width and is shrunk to fit.
+for (const [file, what] of [
+  ['vp-two.html', 'two desktop viewport tags'],
+  ['vp-late.html', 'a desktop viewport tag added by script after load'],
+  ['vp-reset.html', 'a script that resets its viewport tag whenever it changes'],
+]) {
+  test(`page with ${what} still gets a phone-width layout`, async () => {
+    await d.get(srv.url(file));
+    await d.sleep(1200); // vp-late adds its tag after 600ms
+    await settle(d);
+    const r = await d.executeScript(() => ({
+      layout: document.documentElement.clientWidth,
+      inner: window.innerWidth,
+      pageTags: [...document.querySelectorAll('meta[name=viewport]:not([data-rsp-meta])')].map((m) => m.content),
+    }));
+    assert.ok(r.layout < 980 && r.layout <= r.inner, `still laid out ${r.layout}px wide`);
+    assert.ok(r.pageTags.every((c) => c.startsWith('width=1024')), `page's own tags were edited: ${r.pageTags}`);
+  });
+}
+
+test('switching a site Off gives the page its own viewport back', async () => {
+  await d.get(srv.url('vp-two.html'));
+  await settle(d);
+  const page = await openAddonPage(d, POPUP);
+  await d.executeAsyncScript((done) => browser.storage.local.set({ settings: { enabled: true, sites: { '127.0.0.1': 'off' } } }).then(() => done()));
+  await d.close();
+  await d.switchTo().window(page);
+  await d.sleep(800);
+  const r = await d.executeScript(() => ({
+    layout: document.documentElement.clientWidth,
+    ours: document.querySelectorAll('meta[data-rsp-meta]').length,
+  }));
+  assert.equal(r.ours, 0);
+  // The page's last tag (width=1024, initial-scale=0.4) applies again: desktop-width layout.
+  assert.ok(r.layout >= 1024, `page's own viewport not restored: ${r.layout}px`);
+  // back to Auto for the remaining tests
+  const p2 = await openAddonPage(d, POPUP);
+  await d.executeAsyncScript((done) => browser.storage.local.set({ settings: { enabled: true, sites: {} } }).then(() => done()));
+  await d.close();
+  await d.switchTo().window(p2);
+});
+
+test('popup shows the page layout and screen widths', async () => {
+  await open('collection.html');
+  const page = await openAddonPage(d, POPUP);
+  let details = '';
+  for (let i = 0; i < 30 && !details; i++) {
+    await d.sleep(100);
+    details = await d.executeScript(() => document.getElementById('details').textContent);
+  }
+  await d.close();
+  await d.switchTo().window(page);
+  assert.match(details, /^Page layout \d+px wide · screen \d+px$/);
+});

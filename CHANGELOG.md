@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2
+- Fixed: on sites whose scripts add or rewrite their own desktop viewport tag (e.g. width=1024),
+  that tag won over Responsivify's, so the page stayed laid out at desktop width and shrunk to
+  fit, with tiny text, even with Always on. Responsivify now keeps its viewport tag the newest
+  one and never edits the page's own tags; switching off restores the page's viewport.
+- Popup shows the page's layout width and the screen width, and warns when a page is still laid
+  out for a desktop screen.
+
 ## 0.3.1
 - Popup shows the installed version and a status line for the current page: fixing it, left
   alone as mobile-friendly (and why), switched off, or not running.

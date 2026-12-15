@@ -88,3 +88,15 @@ test('small data table keeps its columns and scrolls instead of becoming cards',
   assert.ok(!a.includes('data-rsp-cards'));
   await page.close();
 });
+
+for (const file of ['vp-two.html', 'vp-late.html', 'vp-reset.html']) {
+  test(`${file}: page's own desktop viewport tags don't beat ours`, async () => {
+    const page = await ctx.newPage();
+    await page.goto(srv.url(file), { waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+    await settle(page);
+    const m = await metrics(page);
+    assert.equal(m.vw, 412, `laid out ${m.vw}px wide`);
+    await page.close();
+  });
+}

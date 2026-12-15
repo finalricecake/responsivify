@@ -42,6 +42,11 @@ Some very unusual layouts may still need a sideways scroll. If a site looks wors
 ## Tags
 accessibility, mobile, layout, responsive, reader, zoom
 
+## Release notes: 0.3.2
+If 0.3.1 is already on AMO:
+
+> Fixed: on some sites (for example ones that set their own desktop page width from a script), pages stayed shrunk to fit with tiny text, even with Always on. The popup now also shows how wide the page is laid out compared with your screen.
+
 ## Release notes: 0.3.1
 If 0.3.0 is already on AMO:
 
@@ -59,24 +64,25 @@ If 0.3.1 is the first version you submit:
 > First public release. Responsivify reflows fixed-width websites to fit your window or phone screen, so you no longer need to scroll sideways: wide columns, layout tables, grids, images and embeds are resized, and wide data tables on phones become easy-to-read cards labelled with the column names. Pages that are already mobile-friendly are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 
 ## Notes to reviewer
-AMO limit: 3000 characters (this text: 2616).
+AMO limit: 3000 characters (this text: 2544).
 
-> Changes in 0.3.1:
-> - The popup shows the add-on version and a status line for the current tab. It gets the status with tabs.sendMessage; the content script answers from a runtime.onMessage listener with its decision for the page (fixing, left alone as responsive, or off) and how many elements it changed. No page content is sent, and nothing leaves the browser.
-> - manifest.json declares host_permissions for http/https, the same patterns the content script already matches, so there is no new access. If permissions.contains() shows site access is missing or revoked, the popup shows an "Allow access to websites" button that calls permissions.request() on click.
-> - To see it: open a fixed-width page and open the popup. To see the button, remove the add-on's website access in its settings, reload the page and open the popup.
+> Changes in 0.3.2 (content.js, popup.js, popup.html, popup.css):
+> - Viewport: the content script used to edit the page's own viewport tag. Now it never edits the page's tags. It appends its own <meta name="viewport" content="width=device-width, initial-scale=1"> to the end of <head>, and a MutationObserver moves it back to the end if the page adds or changes a viewport tag (at most 50 times per page). Some sites add a desktop-width tag from script, which otherwise wins. Turning the add-on off for the site removes the tag and the observer.
+> - The popup shows the page's layout width next to the screen width, and warns when a page is still laid out far wider than the screen.
+>
+> 0.3.1 added the popup status line: the popup asks the content script (tabs.sendMessage / runtime.onMessage) what it decided for the tab and how many elements it changed. No page content is sent. It also declared host_permissions for http/https, the same patterns as the content script, so the popup can offer an "Allow access to websites" button (permissions.request() on click) when site access was not granted or was revoked.
 >
 > No build-time code processing: content.js, popup.js, popup.html and popup.css are hand-written and shipped as-is. The build only copies files (plus LICENSE and PRIVACY.md) and adds browser_specific_settings to manifest.json. No remote code, network requests, eval or innerHTML, and no data collection (data_collection_permissions: none). Source: https://github.com/finalricecake/responsivify
 >
 > Permissions:
-> - Content script (http/https): measures layout, then adds data-rsp-* attributes and one stylesheet so elements wider than the window fit. On pages without a mobile viewport tag it adds <meta name="viewport" content="width=device-width, initial-scale=1">. All changes are undone when the add-on is off for the site. It never reads form data or sends anything.
+> - Content script (http/https): measures layout, then adds data-rsp-* attributes, one stylesheet and the viewport tag above so elements wider than the window fit. All changes are undone when the add-on is off for the site. It never reads form data or sends anything.
 > - storage: the on/off switch and per-site choices, in storage.local.
 > - activeTab: lets the popup read the current tab's hostname.
 > - host_permissions: see above.
 >
-> Since 0.3.0: on narrow screens, wide data tables become one card per row. To label values, the script copies the table's header cell text (e.g. "Avg Rating") into a data-rsp-label attribute that CSS displays. Reflowed pages also get -moz-text-size-adjust:none so Firefox for Android's font inflation doesn't fight the layout.
+> Wide data tables on narrow screens become one card per row; labels are copied from the table's header cells into data-rsp-label attributes that CSS displays. Reflowed pages get -moz-text-size-adjust:none so font inflation doesn't fight the layout.
 >
-> To test: open an old fixed-width site (no "width=device-width" viewport) in a window about 400px wide; it reflows instead of scrolling sideways. The popup switches the site between Auto, Always on and Off, applied live. Sample pages in the source repo: store/demo/index.html and test/fixtures/collection.html (a wide table that becomes cards below 760px; on desktop choose Always on first, as its media queries count as responsive there). Serve them over http (e.g. python3 -m http.server); content scripts don't run on file:// URLs.
+> To test: open an old fixed-width page in a window about 400px wide; it reflows instead of scrolling sideways, and the popup shows its status. Sample pages in the source repo: test/fixtures/collection.html (table becomes cards) and test/fixtures/vp-late.html (adds a width=1024 viewport tag after load). Serve them over http, e.g. python3 -m http.server.
 
 ## Privacy policy
 Optional on AMO (no data is collected). To include one, paste the text of `PRIVACY.md`.

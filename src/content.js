@@ -169,23 +169,66 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
   }
 
   // -------------------------------------------------------------- viewport
+  // Browsers obey the viewport tag that was added or changed last (Firefox) or that comes
+  // last in the document (Chrome). Pages that add or rewrite their own tag from script
+  // (e.g. width=1024) would beat ours and keep a desktop-width layout, so ours is kept at
+  // the end of <head> and moved back there whenever the page touches a viewport tag. The
+  // page's own tags are never edited, so a page that resets its tag can't start a fight.
+  const MAX_VIEWPORT_REASSERTS = 50;
+  let ownMeta = null;
+  let viewportObserver = null;
+  let viewportReasserts = 0;
+
+  const isViewportMeta = (n) => n && n.nodeType === 1 && n.tagName === 'META' && /^viewport$/i.test(n.getAttribute('name') || '');
+
+  function placeOwnViewport() {
+    const head = document.head || document.documentElement;
+    if (head.lastElementChild !== ownMeta) head.appendChild(ownMeta);
+    else {
+      // Already last: re-add it so Firefox sees it as the newest viewport tag.
+      ownMeta.remove();
+      head.appendChild(ownMeta);
+    }
+  }
+
   function ensureViewport() {
     if (viewportUndo) return;
-    const head = document.head || document.documentElement;
-    const existing = document.querySelector('meta[name="viewport" i]');
-    if (originalViewport === undefined) originalViewport = existing ? existing.getAttribute('content') || '' : null;
-    if (!existing) {
-      const m = document.createElement('meta');
-      m.name = 'viewport';
-      m.content = VIEWPORT;
-      m.setAttribute(OWN_META, '');
-      head.prepend(m);
-      viewportUndo = () => m.remove();
-    } else {
-      const old = existing.getAttribute('content');
-      existing.setAttribute('content', VIEWPORT);
-      viewportUndo = () => (old === null ? existing.removeAttribute('content') : existing.setAttribute('content', old));
-    }
+    if (originalViewport === undefined) originalViewport = pageViewportContent();
+    ownMeta = document.createElement('meta');
+    ownMeta.name = 'viewport';
+    ownMeta.content = VIEWPORT;
+    ownMeta.setAttribute(OWN_META, '');
+    placeOwnViewport();
+    viewportReasserts = 0;
+    viewportObserver = new MutationObserver((muts) => {
+      const pageTouched = muts.some(
+        (m) =>
+          (m.type === 'attributes' && m.target !== ownMeta && isViewportMeta(m.target)) ||
+          (m.type === 'childList' && Array.from(m.addedNodes).some((n) => n !== ownMeta && isViewportMeta(n)))
+      );
+      if (pageTouched && ownMeta && viewportReasserts++ < MAX_VIEWPORT_REASSERTS) placeOwnViewport();
+    });
+    viewportObserver.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['content', 'name'],
+    });
+    viewportUndo = () => {
+      viewportObserver.disconnect();
+      viewportObserver = null;
+      ownMeta.remove();
+      ownMeta = null;
+      // Firefox doesn't fall back to the page's own tag when ours is removed, so touch the
+      // page's last viewport tag (same value) to make it the newest again.
+      const pageTags = document.querySelectorAll('meta[name="viewport" i]');
+      const last = pageTags[pageTags.length - 1];
+      if (last) {
+        const v = last.getAttribute('content') || '';
+        last.setAttribute('content', `${v} `);
+        last.setAttribute('content', v);
+      }
+    };
   }
 
   // ------------------------------------------------------------------ core
@@ -524,6 +567,7 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
       active,
       fixes: active ? document.querySelectorAll(ALL_ATTRS.map((a) => `[${a}]`).join(',')).length : 0,
       layoutWidth: document.documentElement.clientWidth,
+      screenWidth: screen.width,
       overflows: root.scrollWidth > document.documentElement.clientWidth + 1,
       desktopFallback: !!desktopFallback,
     };

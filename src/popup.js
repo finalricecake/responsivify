@@ -36,6 +36,8 @@ const MESSAGES = {
 function describe(s) {
   if (s.decision === 'fixing' || s.decision === 'forced') {
     const how = s.decision === 'forced' ? ' (Always on)' : '';
+    if (s.desktopLayout)
+      return { text: `Active${how}, but this page is still laid out ${s.layoutWidth}px wide for a ${s.screenWidth}px screen, so it is shrunk to fit.`, tone: 'warn' };
     if (!s.fixes) return { text: `Active${how}: this page already fits, nothing to change.`, tone: 'ok' };
     const n = `${s.fixes} change${s.fixes === 1 ? '' : 's'}`;
     return { text: `Fixing this page${how}: ${n}.${s.overflows ? ' Some content is still wider than the screen.' : ''}`, tone: 'ok' };
@@ -62,7 +64,9 @@ async function showStatus(tab) {
   $('grant').hidden = true;
   try {
     const s = await ask(tab.id);
+    s.desktopLayout = s.active && s.screenWidth > 0 && s.layoutWidth > s.screenWidth * 1.5 && matchMedia('(pointer: coarse)').matches;
     const { text, tone } = describe(s);
+    $('details').textContent = `Page layout ${s.layoutWidth}px wide · screen ${s.screenWidth}px`;
     status.textContent = text;
     status.className = `status ${tone}`;
   } catch {
