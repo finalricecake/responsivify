@@ -445,10 +445,35 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
     }
   }
 
+  // Wide data tables that sit inside their own scrolling (or clipping) box don't make the page
+  // overflow, so the overflow passes never see them, and the scroller check would skip them
+  // anyway. On narrow screens they read better as cards, so look for them directly. Only
+  // tables that can be labelled from a header row are changed; other scrollers are left alone.
+  const MAX_TABLES = 200;
+  function cardsForBoxedTables() {
+    const vw = document.documentElement.clientWidth;
+    if (!vw || vw > CARDS_MAX_VW || !document.body) return false;
+    let changed = false;
+    const tables = document.body.getElementsByTagName('table');
+    for (let i = 0; i < Math.min(tables.length, MAX_TABLES); i++) {
+      const t = tables[i];
+      if (t.hasAttribute(A.cards) || t.parentElement?.closest(`table[${A.cards}]`)) continue;
+      const r = t.getBoundingClientRect();
+      if (r.width <= vw * CARDS_MIN_OVERFLOW || r.height === 0) continue;
+      if (!isDataTable(t)) continue;
+      const labels = cardLabels(t);
+      if (!labels) continue;
+      applyCards(t, labels);
+      changed = true;
+    }
+    return changed;
+  }
+
   function fixPass() {
     if (!active) return;
     lastRun = Date.now();
     overflowPasses();
+    if (cardsForBoxedTables()) overflowPasses(); // card contents may still need fitting
     fixSquashedMedia();
   }
 

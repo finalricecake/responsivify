@@ -42,6 +42,11 @@ Some very unusual layouts may still need a sideways scroll. If a site looks wors
 ## Tags
 accessibility, mobile, layout, responsive, reader, zoom
 
+## Release notes: 0.3.3
+If 0.3.2 is already on AMO:
+
+> Wide tables that scroll sideways inside their own box (for example boardgamegeek.com collections) now turn into easy-to-read cards on phones, like other wide tables.
+
 ## Release notes: 0.3.2
 If 0.3.1 is already on AMO:
 
@@ -64,8 +69,10 @@ If 0.3.1 is the first version you submit:
 > First public release. Responsivify reflows fixed-width websites to fit your window or phone screen, so you no longer need to scroll sideways: wide columns, layout tables, grids, images and embeds are resized, and wide data tables on phones become easy-to-read cards labelled with the column names. Pages that are already mobile-friendly are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 
 ## Notes to reviewer
-AMO limit: 3000 characters (this text: 2544).
+AMO limit: 3000 characters (this text: 2894).
 
+> Changes in 0.3.3 (content.js): on screens up to 760px wide, data tables more than 1.25 times the screen width that sit inside their own scrolling box (so the page itself doesn't overflow) are also shown as one card per row, using the same header-label logic as before. Other scrollers are untouched. Test page: test/fixtures/collection-scroll.html.
+>
 > Changes in 0.3.2 (content.js, popup.js, popup.html, popup.css):
 > - Viewport: the content script used to edit the page's own viewport tag. Now it never edits the page's tags. It appends its own <meta name="viewport" content="width=device-width, initial-scale=1"> to the end of <head>, and a MutationObserver moves it back to the end if the page adds or changes a viewport tag (at most 50 times per page). Some sites add a desktop-width tag from script, which otherwise wins. Turning the add-on off for the site removes the tag and the observer.
 > - The popup shows the page's layout width next to the screen width, and warns when a page is still laid out far wider than the screen.

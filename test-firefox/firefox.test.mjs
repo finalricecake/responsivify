@@ -173,3 +173,31 @@ test('popup shows the page layout and screen widths', async () => {
   await d.switchTo().window(page);
   assert.match(details, /^Page layout \d+px wide · screen \d+px$/);
 });
+
+// BGG keeps its collection table inside a box that scrolls sideways, so the page itself fits
+// and the overflow passes never see the table.
+test('wide data table inside a scrolling box becomes cards on a phone', async () => {
+  await open('collection-scroll.html');
+  const t = await d.executeScript(() => {
+    const table = document.getElementById('collectionitems');
+    return {
+      cards: table.hasAttribute('data-rsp-cards'),
+      width: table.getBoundingClientRect().width,
+      box: table.parentElement.clientWidth,
+      boxScrolls: table.parentElement.scrollWidth > table.parentElement.clientWidth + 1,
+    };
+  });
+  assert.equal(t.cards, true);
+  assert.ok(t.width <= t.box + 1, `table ${t.width}px wider than its ${t.box}px box`);
+  assert.equal(t.boxScrolls, false, 'box should no longer need sideways scrolling');
+});
+
+test('ordinary scrolling content is still left alone', async () => {
+  await open('legacy.html');
+  const r = await d.executeScript(() => {
+    const s = document.getElementById('scroller');
+    return { marks: s.getAttributeNames().filter((n) => n.startsWith('data-rsp')), scrolls: s.scrollWidth > s.clientWidth };
+  });
+  assert.deepEqual(r.marks, []);
+  assert.equal(r.scrolls, true);
+});

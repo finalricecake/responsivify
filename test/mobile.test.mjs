@@ -100,3 +100,13 @@ for (const file of ['vp-two.html', 'vp-late.html', 'vp-reset.html']) {
     await page.close();
   });
 }
+
+test('wide data table inside a scrolling box becomes cards', async () => {
+  const page = await open('collection-scroll.html');
+  const t = await page.$eval('#collectionitems', (table) => ({
+    cards: table.hasAttribute('data-rsp-cards'),
+    fits: table.getBoundingClientRect().width <= table.parentElement.clientWidth + 1,
+  }));
+  assert.deepEqual(t, { cards: true, fits: true });
+  await page.close();
+});

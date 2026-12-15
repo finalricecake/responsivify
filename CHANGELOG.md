@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3
+- Wide data tables that sit inside their own sideways-scrolling box (as on boardgamegeek.com
+  collection pages) now become cards on narrow screens too. Before, the page itself fitted, so
+  the table was never looked at. Other scrolling content is still left alone.
+- `firefox-dev` build for loading unsigned in desktop Firefox.
+
 ## 0.3.2
 - Fixed: on sites whose scripts add or rewrite their own desktop viewport tag (e.g. width=1024),
   that tag won over Responsivify's, so the page stayed laid out at desktop width and shrunk to
