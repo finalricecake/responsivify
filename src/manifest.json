@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Responsivify",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "description": "Reflows fixed-width, non-responsive web pages to fit any window or phone screen as they render.",
   "permissions": [
     "storage",

@@ -39,7 +39,8 @@ test('wide data table becomes labelled cards on a phone', async () => {
     const cell = (cls) => row.querySelector('.' + cls);
     return {
       cards: table.hasAttribute('data-rsp-cards'),
-      headHidden: getComputedStyle(table.rows[0]).display === 'none',
+      headIsSortBar: table.rows[0].hasAttribute('data-rsp-sortbar'),
+      headCellsHidden: ['collection_version', 'collection_status'].every((k) => getComputedStyle(table.rows[0].querySelector('.' + k)).display === 'none'),
       avgLabel: cell('collection_bggrating').getAttribute('data-rsp-label'),
       commentLabel: cell('collection_comment').getAttribute('data-rsp-label'),
       versionHidden: getComputedStyle(cell('collection_version')).display === 'none',
@@ -50,7 +51,8 @@ test('wide data table becomes labelled cards on a phone', async () => {
     };
   });
   assert.equal(t.cards, true);
-  assert.equal(t.headHidden, true, 'header row hidden, its text used as labels');
+  assert.equal(t.headIsSortBar, true, 'header row with sort links becomes the sort bar');
+  assert.equal(t.headCellsHidden, true, 'headers that cannot sort are not in the bar');
   assert.equal(t.avgLabel, 'Avg Rating');
   assert.equal(t.commentLabel, 'Comment');
   assert.equal(t.versionHidden, true, 'empty cells hidden');
@@ -114,4 +116,18 @@ test('wide data table inside a scrolling box becomes cards', async () => {
   }));
   assert.deepEqual(t, { cards: true, fits: true });
   await page.close();
+});
+
+test('sort bar: sortable headers shown as buttons and they still sort', async () => {
+  const page = await open('collection-scroll.html');
+  const buttons = await page.$$eval('#collectionitems tr:first-child > *', (cells) =>
+    cells.filter((c) => getComputedStyle(c).display !== 'none').map((c) => c.textContent.replace(/\s+/g, ' ').trim())
+  );
+  assert.deepEqual(buttons, ['Title', 'Your Rating', 'Avg Rating', 'Your Plays', 'Comment']);
+  await page.close();
+  const p2 = await open('sortable.html');
+  await p2.click('[data-rsp-sortable][data-key="1"]');
+  await settle(p2);
+  assert.equal(await p2.$eval('#games tbody tr', (r) => r.cells[0].textContent), 'Cascadia');
+  await p2.close();
 });

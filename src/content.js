@@ -30,6 +30,8 @@
     media: 'data-rsp-media', // image/video squashed by max-width: restore aspect ratio
     cards: 'data-rsp-cards', // wide data table on a narrow screen -> one card per row
     head: 'data-rsp-head', // header row of a cards table (hidden; its text becomes labels)
+    sortbar: 'data-rsp-sortbar', // header row kept as a "Sort by" bar (it has sort controls)
+    sortable: 'data-rsp-sortable', // header cell shown in the sort bar
     label: 'data-rsp-label', // cell label, taken from its column header
     empty: 'data-rsp-empty', // empty cell in a cards table (hidden)
     actions: 'data-rsp-actions', // row-action cell (same links/buttons in every row) in a cards table (hidden)
@@ -77,7 +79,22 @@ table[${A.cards}]>:is(thead,tbody,tfoot)>tr{
   background:color-mix(in srgb,currentColor 4%,transparent)!important
 }
 table[${A.cards}] tr[${A.thumbRow}]{grid-template-columns:auto minmax(0,1fr)}
-table[${A.cards}] tr[${A.head}]{display:none!important}
+table[${A.cards}] tr[${A.head}]:not([${A.sortbar}]){display:none!important}
+/* header row with sort controls: shown as a "Sort by" bar of the site's own header cells */
+table[${A.cards}] tr[${A.sortbar}]{
+  display:flex!important;flex-wrap:wrap;align-items:center;gap:.4em;margin:0 0 .6em!important;padding:.2em 0!important;
+  border:0!important;border-radius:0!important;background:none!important
+}
+table[${A.cards}] tr[${A.sortbar}]::before{content:"Sort by";font-size:.85em;font-weight:600;opacity:.65;margin-inline-end:.2em}
+table[${A.cards}] tr[${A.sortbar}]>:not([${A.sortable}]){display:none!important}
+table[${A.cards}] tr[${A.sortbar}]>[${A.sortable}]{
+  display:inline-flex!important;align-items:center;gap:.3em;width:auto!important;min-width:0!important;height:auto!important;
+  margin:0!important;padding:.3em .75em!important;font-size:.9em!important;white-space:nowrap!important;text-align:center!important;
+  border:1px solid color-mix(in srgb,currentColor 30%,transparent)!important;border-radius:999px!important;background:none!important
+}
+/* a line break inside a header ("Your<br>Rating") would split the button onto two lines: it is
+   hidden, and a space is added after it while the cards are shown */
+table[${A.cards}] tr[${A.sortbar}] br{display:none!important}
 table[${A.cards}]>tr>:is(td,th),
 table[${A.cards}]>:is(thead,tbody,tfoot)>tr>:is(td,th){
   display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;height:auto!important;box-sizing:border-box!important;
@@ -338,9 +355,35 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
     return found;
   }
 
-  function applyCards(table, { headRows, labels }) {
+  // Header cells the site lets you click to sort: a link or button inside, aria-sort, a
+  // "sort" class, or a pointer cursor (script-sorted tables). Shown as a "Sort by" bar so
+  // sorting still works in card view; the site's own cells and handlers are reused.
+  let addedSpaces = []; // text nodes added after <br> in sort-bar buttons; removed with the marks
+
+  function sortableHeaderCells(head) {
+    return Array.from(head.cells).filter((c) => {
+      if (!cellText(c)) return false;
+      if (c.querySelector(CONTROLS) || c.hasAttribute('aria-sort') || /sort/i.test(c.className || '')) return true;
+      const role = c.getAttribute('role');
+      return role === 'button' || role === 'columnheader' && c.tabIndex >= 0 || getComputedStyle(c).cursor === 'pointer';
+    });
+  }
+
+  function applyCards(table, { head, headRows, labels }) {
     table.setAttribute(A.cards, '');
+    const sortable = sortableHeaderCells(head);
     for (const r of headRows) r.setAttribute(A.head, '');
+    if (sortable.length) {
+      head.setAttribute(A.sortbar, '');
+      for (const c of sortable) {
+        c.setAttribute(A.sortable, '');
+        for (const br of c.querySelectorAll('br')) {
+          const space = document.createTextNode(' ');
+          br.after(space);
+          addedSpaces.push(space);
+        }
+      }
+    }
     const dataRows = Array.from(table.rows).filter((r) => !headRows.includes(r));
     const actionCols = actionColumns(dataRows);
     for (const r of table.rows) {
@@ -559,6 +602,8 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
   }
 
   function clearMarks() {
+    for (const n of addedSpaces) n.remove();
+    addedSpaces = [];
     document.querySelectorAll(`[${A.thumbRow}]`).forEach((r) => {
       r.style.removeProperty('--rsp-span');
       if (!r.getAttribute('style')) r.removeAttribute('style');

@@ -2,6 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { launch, startServer, settle, metrics, openAddonPage, POPUP } from './harness.mjs';
+import { By } from 'selenium-webdriver';
 
 let srv, d;
 before(async () => {
@@ -271,4 +272,61 @@ test('cards: row-action column (same links in every row) is hidden; data and pic
     };
   });
   assert.deepEqual(r, { actions: false, thumb: true, status: true, title: true });
+});
+
+// Sorting: in card view the header row is hidden, so its sort controls are shown as a
+// "Sort by" bar made of the site's own header cells.
+test('sort bar: the sortable headers are shown as buttons, others are left out', async () => {
+  await open('collection-scroll.html');
+  const r = await d.executeScript(() => {
+    const head = document.getElementById('collectionitems').rows[0];
+    const visible = (c) => getComputedStyle(c).display !== 'none';
+    return {
+      bar: visible(head),
+      buttons: [...head.cells].filter(visible).map((c) => c.textContent.replace(/\s+/g, ' ').trim()),
+      heights: [...head.cells].filter(visible).map((c) => Math.round(c.getBoundingClientRect().height)),
+      arrow: !!head.querySelector('.sortarrow') && visible(head.querySelector('.sortarrow')),
+    };
+  });
+  assert.equal(r.bar, true);
+  assert.deepEqual(r.buttons, ['Title', 'Your Rating', 'Avg Rating', 'Your Plays', 'Comment']);
+  assert.ok(Math.max(...r.heights) - Math.min(...r.heights) <= 2, `buttons wrap onto two lines: ${r.heights}`);
+  assert.equal(r.arrow, true, "site's sort-direction arrow is kept");
+});
+
+test('sort bar: tapping a button uses the site’s own sort link', async () => {
+  await open('collection-scroll.html');
+  await (await d.findElement(By.css('[data-rsp-sortable] a[href="#sort=avg"]'))).click();
+  assert.match(await d.getCurrentUrl(), /#sort=avg$/);
+});
+
+test('sort bar: tapping a button runs the site’s own sort script', async () => {
+  await open('sortable.html');
+  const first = () => d.executeScript(() => document.querySelector('#games tbody tr').cells[0].textContent);
+  assert.equal(await first(), 'Brass: Birmingham');
+  await (await d.findElement(By.css('[data-rsp-sortable][data-key="1"]'))).click(); // Plays
+  await d.sleep(500);
+  await settle(d);
+  assert.equal(await first(), 'Cascadia');
+  assert.equal(await d.executeScript(() => document.getElementById('games').hasAttribute('data-rsp-cards')), true);
+});
+
+test('sort bar: a table without sort controls gets no bar', async () => {
+  await d.get(srv.url('vp-two.html'));
+  await settle(d);
+  const r = await d.executeScript(() => {
+    const t = document.getElementById('t');
+    return { cards: t.hasAttribute('data-rsp-cards'), bar: getComputedStyle(t.rows[0]).display !== 'none' };
+  });
+  assert.deepEqual(r, { cards: true, bar: false });
+});
+
+test('sort bar: spaces added for line breaks are removed when the cards go', async () => {
+  await open('collection-scroll.html');
+  await d.manage().window().setRect({ width: 1280, height: 900 });
+  await d.sleep(500);
+  await settle(d);
+  const html = await d.executeScript(() => document.querySelector('.collection_rating a').innerHTML);
+  await d.manage().window().setRect({ width: 412, height: 915 });
+  assert.equal(html, 'Your<br>Rating');
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.7
+- Sorting in card view: when the table's header has sort controls (links, buttons, aria-sort,
+  a "sort" class or a pointer cursor), the header row is shown above the cards as a "Sort by"
+  bar of the site's own header cells, so tapping one sorts exactly as the site does. Headers
+  that can't sort are left out; tables without sort controls get no bar.
+
 ## 0.3.6
 - Cards hide row-action columns: a column where every row has the same links or buttons (e.g.
   add/remove icons and "Subscribe"). Data columns stay, even when every row has the same value,

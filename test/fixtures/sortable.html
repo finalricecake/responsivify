@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><title>Script-sorted table</title>
+<style>body{margin:0;font:14px Arial} table{border-collapse:collapse;width:900px} td,th{border:1px solid #999;padding:6px;white-space:nowrap} th[data-key]{cursor:pointer}</style></head>
+<body>
+<table id="games">
+<thead><tr><th data-key="0">Game</th><th data-key="1" aria-sort="none">Plays</th><th data-key="2" aria-sort="none">Score</th><th>Notes</th><th>Added</th><th>Where</th></tr></thead>
+<tbody><tr><td>Brass: Birmingham</td><td>3</td><td>8.6</td><td>Lorem ipsum dolor sit amet notes</td><td>2024-01-10</td><td>Some longer location text</td></tr><tr><td>Cascadia</td><td>5</td><td>7.9</td><td>Lorem ipsum dolor sit amet notes</td><td>2024-02-11</td><td>Some longer location text</td></tr><tr><td>Azul</td><td>2</td><td>7.7</td><td>Lorem ipsum dolor sit amet notes</td><td>2024-03-12</td><td>Some longer location text</td></tr><tr><td>Dune: Imperium</td><td>4</td><td>8.4</td><td>Lorem ipsum dolor sit amet notes</td><td>2024-04-13</td><td>Some longer location text</td></tr><tr><td>Everdell</td><td>1</td><td>8.0</td><td>Lorem ipsum dolor sit amet notes</td><td>2024-05-14</td><td>Some longer location text</td></tr></tbody>
+</table>
+<script>
+// Sort by clicking a header with data-key (a common pattern for JS-sorted tables).
+document.querySelectorAll('#games th[data-key]').forEach((th) => th.addEventListener('click', () => {
+  const k = +th.dataset.key, tb = document.querySelector('#games tbody');
+  const rows = [...tb.rows].sort((a, b) => { const x = a.cells[k].textContent, y = b.cells[k].textContent; return isNaN(x) ? x.localeCompare(y) : y - x; });
+  rows.forEach((r) => tb.appendChild(r));
+  document.body.dataset.sortedBy = th.textContent;
+}));
+</script>
+</body></html>
