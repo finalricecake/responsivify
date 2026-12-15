@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6
+- Cards hide row-action columns: a column where every row has the same links or buttons (e.g.
+  add/remove icons and "Subscribe"). Data columns stay, even when every row has the same value,
+  and so do picture columns.
+
 ## 0.3.5
 - Cards: each label sits in a fixed column and the whole value flows beside it, so values line
   up even when the site adds its own margins, and multi-part values (a comment and its date,

@@ -32,6 +32,7 @@
     head: 'data-rsp-head', // header row of a cards table (hidden; its text becomes labels)
     label: 'data-rsp-label', // cell label, taken from its column header
     empty: 'data-rsp-empty', // empty cell in a cards table (hidden)
+    actions: 'data-rsp-actions', // row-action cell (same links/buttons in every row) in a cards table (hidden)
     thumb: 'data-rsp-thumb', // image-only cell in a cards table (left column of the card)
     thumbRow: 'data-rsp-thumbrow', // card row that has a picture cell
     title: 'data-rsp-title', // first value of a card, shown as its heading without a label
@@ -95,7 +96,7 @@ table[${A.cards}] [${A.label}]::before{
   font-size:.85em;font-weight:600;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
 table[${A.cards}] [${A.label}]>*{margin-inline-start:0!important;max-width:100%;float:none!important}
-table[${A.cards}] [${A.empty}]{display:none!important}
+table[${A.cards}] :is([${A.empty}],[${A.actions}]){display:none!important}
 
 table[${A.layout}],
 table[${A.layout}]>:is(tbody,thead,tfoot,tr),
@@ -304,9 +305,44 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
     return t.replace(/\s+/g, ' ').trim();
   }
 
+  // Columns of row actions: every row has the same links or buttons with the same text (e.g.
+  // add/remove icons and "Subscribe"). In a card they repeat on every card and crowd it, so
+  // they are hidden. Data columns are kept even when every row has the same value ("Owned"),
+  // because those cells hold text, not controls.
+  const CONTROLS = 'a[href],button,input,select,[role="button"],[onclick]';
+  function actionColumns(rows) {
+    const byCol = new Map();
+    for (const r of rows) {
+      let col = 0;
+      for (const c of r.cells) {
+        if (!byCol.has(col)) byCol.set(col, []);
+        byCol.get(col).push(c);
+        col += c.colSpan;
+      }
+    }
+    const found = new Set();
+    if (rows.length < 2) return found;
+    for (const [col, cells] of byCol) {
+      if (cells.length < rows.length) continue; // column missing from some rows: not a clean column
+      if (!cells.every((c) => c.querySelector(CONTROLS))) continue;
+      const texts = new Set(cells.map((c) => cellText(c)));
+      if (texts.size !== 1) continue; // values differ per row: real data
+      const text = [...texts][0];
+      // without text, only small icons count: a column of pictures (thumbnails) is content
+      if (!text && !cells.every((c) => Array.from(c.querySelectorAll('img,svg')).every((i) => i.getBoundingClientRect().width <= 32))) continue;
+      // all of the cell's text must come from its controls (no plain data next to them)
+      const controlText = (c) => Array.from(c.querySelectorAll(CONTROLS)).map((e) => e.textContent).join(' ').replace(/\s+/g, ' ').trim();
+      if (text && !cells.every((c) => controlText(c).length >= text.replace(/\s+/g, ' ').length - 1)) continue;
+      found.add(col);
+    }
+    return found;
+  }
+
   function applyCards(table, { headRows, labels }) {
     table.setAttribute(A.cards, '');
     for (const r of headRows) r.setAttribute(A.head, '');
+    const dataRows = Array.from(table.rows).filter((r) => !headRows.includes(r));
+    const actionCols = actionColumns(dataRows);
     for (const r of table.rows) {
       if (headRows.includes(r)) continue;
       let col = 0;
@@ -315,7 +351,12 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
       let shown = 0;
       for (const c of r.cells) {
         const label = labels[col];
+        const isAction = actionCols.has(col);
         col += c.colSpan;
+        if (isAction) {
+          c.setAttribute(A.actions, '');
+          continue;
+        }
         const hasText = !!(c.textContent || '').trim();
         if (!hasText && !c.querySelector(HAS_CONTENT)) {
           c.setAttribute(A.empty, '');

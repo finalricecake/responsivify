@@ -257,3 +257,18 @@ test('cards: a multi-part value (comment plus its date) stays in the value colum
   assert.ok(c.dateWidth > 50, `date squeezed to ${c.dateWidth}px`);
   assert.ok(c.dateTop >= c.textBottom - 1 || c.dateLeft >= c.textLeft, 'date should sit with the comment');
 });
+
+test('cards: row-action column (same links in every row) is hidden; data and pictures stay', async () => {
+  await open('collection-scroll.html');
+  const r = await d.executeScript(() => {
+    const row = document.getElementById('collectionitems').rows[5];
+    const shown = (cls) => getComputedStyle(row.querySelector('.' + cls)).display !== 'none';
+    return {
+      actions: shown('collection_actions'),
+      thumb: shown('collection_thumbnail'),
+      status: shown('collection_status'), // "Owned" in every row, but it's data, not a control
+      title: shown('collection_objectname'),
+    };
+  });
+  assert.deepEqual(r, { actions: false, thumb: true, status: true, title: true });
+});

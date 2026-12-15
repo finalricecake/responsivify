@@ -42,12 +42,12 @@ Some very unusual layouts may still need a sideways scroll. If a site looks wors
 ## Tags
 accessibility, mobile, layout, responsive, reader, zoom
 
-## Release notes: 0.3.5
+## Release notes: 0.3.6
 If 0.3.1 is the latest version on AMO:
 
 > - Fixed: on some sites (for example boardgamegeek.com) pages stayed shrunk to fit with tiny text, even with Always on. Responsivify now makes sure its phone-width setting isn't overridden by the site.
 > - Wide tables that scroll sideways inside their own box now turn into cards on phones too.
-> - Tidier cards: picture on the left, the name as a heading, and the details neatly aligned beside it.
+> - Tidier cards: picture on the left, the name as a heading, and the details neatly aligned beside it. Repeated row buttons (like the same links on every row) are left out of the cards.
 > - The popup shows how wide the page is laid out compared with your screen.
 
 ## Release notes: 0.3.3
@@ -77,11 +77,11 @@ If 0.3.1 is the first version you submit:
 > First public release. Responsivify reflows fixed-width websites to fit your window or phone screen, so you no longer need to scroll sideways: wide columns, layout tables, grids, images and embeds are resized, and wide data tables on phones become easy-to-read cards labelled with the column names. Pages that are already mobile-friendly are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 
 ## Notes to reviewer
-AMO limit: 3000 characters (this text: 2507).
+AMO limit: 3000 characters (this text: 2590).
 
 > Changes since 0.3.1 (content.js, popup.js, popup.html, popup.css):
 > - Viewport: the content script no longer edits the page's own viewport tags. It appends its own <meta name="viewport" content="width=device-width, initial-scale=1"> to the end of <head>, and a MutationObserver moves it back to the end if the page adds or changes a viewport tag (at most 50 times per page), because some sites add a desktop-width tag from script that would otherwise win. Turning the add-on off for the site removes the tag and the observer.
-> - On screens up to 760px wide, data tables much wider than the screen that sit inside their own scrolling box are also shown as cards, one per row. Labels are copied from the header cells (innerText) into data-rsp-label attributes that CSS displays. Card rows with a picture get one inline custom property, --rsp-span, removed with the other marks. Other scrollers are untouched.
+> - On screens up to 760px wide, data tables much wider than the screen that sit inside their own scrolling box are also shown as cards, one per row. Labels are copied from the header cells (innerText) into data-rsp-label attributes that CSS displays. Card rows with a picture get one inline custom property, --rsp-span, removed with the other marks. Row-action columns (same links/buttons and text in every row) are hidden in cards. Other scrollers are untouched.
 > - Popup: shows the page's layout width next to the screen width.
 >
 > No build-time code processing: content.js, popup.js, popup.html and popup.css are hand-written and shipped as-is. The build only copies files (plus LICENSE and PRIVACY.md) and adds browser_specific_settings to manifest.json. No remote code, network requests, eval or innerHTML, and no data collection (data_collection_permissions: none). Source: https://github.com/finalricecake/responsivify
