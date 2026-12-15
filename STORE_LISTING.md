@@ -45,21 +45,25 @@ accessibility, mobile, layout, responsive, reader, zoom
 ## Release notes: 0.3.0
 If an earlier version is already on AMO:
 
-> Wide tables are now much easier to read on phones: each row becomes a card labelled with the column names, and empty cells are hidden. Fixed: on phones, some fixed-width sites (for example ones with a desktop-only layout but mobile-style stylesheets) were wrongly treated as already mobile-friendly and left unfixed. Fixed: Firefox for Android no longer enlarges some text to giant sizes on pages Responsivify has reflowed.
+> - Wide tables are much easier to read on phones: each row becomes a card labelled with the column names, with pictures beside the details and empty columns hidden. Turn the phone sideways or widen the window and the normal table comes back.
+> - Fixed: on phones, some fixed-width sites were wrongly treated as already mobile-friendly and left unfixed (for example boardgamegeek.com collection pages).
+> - Fixed: Firefox for Android no longer makes some text giant on pages Responsivify has reflowed.
 
 If 0.3.0 is the first version you submit:
 
-> First public release. Responsivify reflows fixed-width websites to fit your window or phone screen: wide columns, layout tables, grids, images and embeds are resized so you no longer need to scroll sideways. Pages that are already responsive are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
+> First public release. Responsivify reflows fixed-width websites to fit your window or phone screen, so you no longer need to scroll sideways: wide columns, layout tables, grids, images and embeds are resized, and wide data tables on phones become easy-to-read cards labelled with the column names. Pages that are already mobile-friendly are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 
 ## Notes to reviewer
-> Responsivify has no build-time code processing: content.js, popup.js, popup.html and popup.css are hand-written and shipped as-is. The only build step copies the files and adds browser_specific_settings to manifest.json. There is no remote code, no network requests, no eval, and no data collection (data_collection_permissions: none).
+> Responsivify has no build-time code processing: content.js, popup.js, popup.html and popup.css are hand-written and shipped as-is. The only build step copies the files (plus LICENSE and PRIVACY.md) and adds browser_specific_settings to manifest.json. There is no remote code, no network requests, no eval or innerHTML, and no data collection (data_collection_permissions: none). Source: https://github.com/finalricecake/responsivify
 >
 > Permissions:
-> - Content script on http/https pages: measures page layout and adds attributes and one stylesheet to elements that overflow the window. It never reads form data or sends anything.
+> - Content script on http/https pages: measures page layout, then adds data-rsp-* attributes and one stylesheet so that elements wider than the window fit. On pages without a mobile viewport tag it adds `<meta name="viewport" content="width=device-width, initial-scale=1">`. All changes are removed when the add-on is switched off for the site. It never reads form data and never sends anything anywhere.
 > - storage: saves the global on/off switch and per-site choices in storage.local.
 > - activeTab: lets the popup read the current tab's hostname to show per-site options.
 >
-> To test: open any old fixed-width site (no "width=device-width" viewport and no width media queries) and make the window narrow, about 400px. The page reflows instead of scrolling sideways. The toolbar popup switches the current site between Auto, Always on and Off, and the change applies live. A sample page is in the source repository at store/demo/index.html; serve it over http (e.g. `python3 -m http.server`), because content scripts don't run on file:// URLs.
+> New in 0.3.0: on narrow screens, wide data tables are shown as one card per row. To label each value, the script copies the text of the table's header cells (e.g. "Avg Rating") into a data-rsp-label attribute on the matching cells, which CSS displays; nothing leaves the page. On reflowed pages it also sets -moz-text-size-adjust:none, so Firefox for Android's font inflation doesn't fight the new layout.
+>
+> To test: open any old fixed-width site (no "width=device-width" viewport) and make the window narrow, about 400px. The page reflows instead of scrolling sideways. The toolbar popup switches the current site between Auto, Always on and Off, and the change applies live. Sample pages are in the source repository: store/demo/index.html (general reflow) and test/fixtures/collection.html (a wide data table that becomes cards below 760px; in a desktop window choose Always on in the popup first, because its width media queries count as responsive on desktop, while on a phone Auto handles it). Serve them over http (e.g. `python3 -m http.server`), because content scripts don't run on file:// URLs.
 
 ## Privacy policy
 Optional on AMO (no data is collected). To include one, paste the text of `PRIVACY.md`.
