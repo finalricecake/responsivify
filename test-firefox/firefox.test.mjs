@@ -243,3 +243,17 @@ test('cards are fully removed when the window gets wide', async () => {
   await d.manage().window().setRect({ width: 412, height: 915 });
   assert.deepEqual(r, { marks: 0, styled: 0 });
 });
+
+test('cards: a multi-part value (comment plus its date) stays in the value column', async () => {
+  await open('collection-scroll.html');
+  const c = await d.executeScript(() => {
+    const cell = document.getElementById('collectionitems').rows[5].querySelector('.collection_comment');
+    const text = cell.querySelector('.comment-text').getBoundingClientRect();
+    const date = cell.querySelector('.comment-date').getBoundingClientRect();
+    const box = cell.getBoundingClientRect();
+    return { textWidth: text.width, cellWidth: box.width, dateWidth: date.width, dateLeft: date.left, textLeft: text.left, dateTop: date.top, textBottom: text.bottom };
+  });
+  assert.ok(c.textWidth > c.cellWidth * 0.5, `comment squeezed to ${c.textWidth}px of ${c.cellWidth}px`);
+  assert.ok(c.dateWidth > 50, `date squeezed to ${c.dateWidth}px`);
+  assert.ok(c.dateTop >= c.textBottom - 1 || c.dateLeft >= c.textLeft, 'date should sit with the comment');
+});

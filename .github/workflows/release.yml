@@ -13,6 +13,7 @@ permissions:
 jobs:
   package:
     runs-on: ubuntu-latest
+    timeout-minutes: 25 # a normal run takes about 3; fail fast if something hangs
     steps:
       - uses: actions/checkout@v4
 
@@ -35,6 +36,7 @@ jobs:
       - run: npm ci
 
       - name: Install Chromium (Chrome build tests only)
+        timeout-minutes: 8
         run: npx playwright install --with-deps chromium
 
       - name: Test the Chrome build in Chromium

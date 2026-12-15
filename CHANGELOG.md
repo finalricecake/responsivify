@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5
+- Cards: each label sits in a fixed column and the whole value flows beside it, so values line
+  up even when the site adds its own margins, and multi-part values (a comment and its date,
+  a row of icons) stay together instead of being squeezed into narrow columns.
+
 ## 0.3.4
 - Tidier table cards: each row is a rounded card with the picture on the left, the first value
   (e.g. the game's name) as a bold heading, and the other values in one aligned column with

@@ -42,7 +42,7 @@ Some very unusual layouts may still need a sideways scroll. If a site looks wors
 ## Tags
 accessibility, mobile, layout, responsive, reader, zoom
 
-## Release notes: 0.3.4
+## Release notes: 0.3.5
 If 0.3.1 is the latest version on AMO:
 
 > - Fixed: on some sites (for example boardgamegeek.com) pages stayed shrunk to fit with tiny text, even with Always on. Responsivify now makes sure its phone-width setting isn't overridden by the site.

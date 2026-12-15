@@ -86,9 +86,15 @@ table[${A.cards}] tr[${A.thumbRow}]>:not([${A.thumb}]){grid-column:2}
 table[${A.cards}] [${A.thumb}]{grid-column:1;grid-row:1 / span var(--rsp-span,1)}
 table[${A.cards}] [${A.thumb}] :is(img,svg,picture,video,canvas){max-width:min(28vw,96px)!important;height:auto!important}
 table[${A.cards}] [${A.title}]{font-weight:600;font-size:1.05em;padding-bottom:.3em!important}
-table[${A.cards}] [${A.label}]{display:flex!important;gap:.6em;align-items:baseline}
-table[${A.cards}] [${A.label}]>*{min-width:0}
-table[${A.cards}] [${A.label}]::before{content:attr(${A.label});flex:0 0 min(7.5em,40%);font-size:.85em;font-weight:600;opacity:.65}
+/* labelled value: the label sits in a fixed column on the left and the whole value (text,
+   dates, icons, boxes) flows normally to its right, so values line up and multi-part values
+   stay together. Stray margins from the site's own styles are reset. */
+table[${A.cards}] [${A.label}]{position:relative!important;padding-inline-start:7.1em!important}
+table[${A.cards}] [${A.label}]::before{
+  content:attr(${A.label});position:absolute;inset-inline-start:.3em;top:.38em;width:7.6em;
+  font-size:.85em;font-weight:600;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+table[${A.cards}] [${A.label}]>*{margin-inline-start:0!important;max-width:100%;float:none!important}
 table[${A.cards}] [${A.empty}]{display:none!important}
 
 table[${A.layout}],
