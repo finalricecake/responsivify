@@ -59,23 +59,24 @@ If 0.3.1 is the first version you submit:
 > First public release. Responsivify reflows fixed-width websites to fit your window or phone screen, so you no longer need to scroll sideways: wide columns, layout tables, grids, images and embeds are resized, and wide data tables on phones become easy-to-read cards labelled with the column names. Pages that are already mobile-friendly are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 
 ## Notes to reviewer
-> Changes in 0.3.1 (popup.js, popup.html, popup.css, content.js, manifest.json):
-> - The popup shows the add-on version and a status line for the current tab. It gets the status by tabs.sendMessage to the content script, which answers from a runtime.onMessage listener with what it decided for the page (fixing it, left alone as responsive, or off) and how many elements it changed. No page content is included and nothing leaves the browser.
-> - manifest.json now declares host_permissions for http/https, the same patterns the content script already matches, so no new access. If permissions.contains() shows that site access hasn't been granted (or was revoked), the popup shows an "Allow access to websites" button that calls permissions.request() on click, then reloads the tab.
-> - To see it: open a fixed-width page, open the popup and read the status line. To see the permission button, remove the add-on's website access in its settings, reload the page and open the popup.
+AMO limit: 3000 characters (this text: 2616).
+
+> Changes in 0.3.1:
+> - The popup shows the add-on version and a status line for the current tab. It gets the status with tabs.sendMessage; the content script answers from a runtime.onMessage listener with its decision for the page (fixing, left alone as responsive, or off) and how many elements it changed. No page content is sent, and nothing leaves the browser.
+> - manifest.json declares host_permissions for http/https, the same patterns the content script already matches, so there is no new access. If permissions.contains() shows site access is missing or revoked, the popup shows an "Allow access to websites" button that calls permissions.request() on click.
+> - To see it: open a fixed-width page and open the popup. To see the button, remove the add-on's website access in its settings, reload the page and open the popup.
 >
-> Responsivify has no build-time code processing: content.js, popup.js, popup.html and popup.css are hand-written and shipped as-is. The only build step copies the files (plus LICENSE and PRIVACY.md) and adds browser_specific_settings to manifest.json. There is no remote code, no network requests, no eval or innerHTML, and no data collection (data_collection_permissions: none). Source: https://github.com/finalricecake/responsivify
+> No build-time code processing: content.js, popup.js, popup.html and popup.css are hand-written and shipped as-is. The build only copies files (plus LICENSE and PRIVACY.md) and adds browser_specific_settings to manifest.json. No remote code, network requests, eval or innerHTML, and no data collection (data_collection_permissions: none). Source: https://github.com/finalricecake/responsivify
 >
 > Permissions:
-> - Content script on http/https pages: measures page layout, then adds data-rsp-* attributes and one stylesheet so that elements wider than the window fit. On pages without a mobile viewport tag it adds `<meta name="viewport" content="width=device-width, initial-scale=1">`. All changes are removed when the add-on is switched off for the site. It never reads form data and never sends anything anywhere.
-> - storage: saves the global on/off switch and per-site choices in storage.local.
-> - activeTab: lets the popup read the current tab's hostname to show per-site options.
-> - host_permissions (http/https): the same sites the content script matches. Declared so the popup can call permissions.request() from an "Allow access to websites" button if the user has not granted (or has revoked) site access; it adds no access beyond the content script's.
-> - The popup asks the content script for a status line with runtime.onMessage / tabs.sendMessage (what it decided for the page and how many elements it changed). Nothing is sent outside the browser.
+> - Content script (http/https): measures layout, then adds data-rsp-* attributes and one stylesheet so elements wider than the window fit. On pages without a mobile viewport tag it adds <meta name="viewport" content="width=device-width, initial-scale=1">. All changes are undone when the add-on is off for the site. It never reads form data or sends anything.
+> - storage: the on/off switch and per-site choices, in storage.local.
+> - activeTab: lets the popup read the current tab's hostname.
+> - host_permissions: see above.
 >
-> Since 0.3.0: on narrow screens, wide data tables are shown as one card per row. To label each value, the script copies the text of the table's header cells (e.g. "Avg Rating") into a data-rsp-label attribute on the matching cells, which CSS displays; nothing leaves the page. On reflowed pages it also sets -moz-text-size-adjust:none, so Firefox for Android's font inflation doesn't fight the new layout.
+> Since 0.3.0: on narrow screens, wide data tables become one card per row. To label values, the script copies the table's header cell text (e.g. "Avg Rating") into a data-rsp-label attribute that CSS displays. Reflowed pages also get -moz-text-size-adjust:none so Firefox for Android's font inflation doesn't fight the layout.
 >
-> To test: open any old fixed-width site (no "width=device-width" viewport) and make the window narrow, about 400px. The page reflows instead of scrolling sideways. The toolbar popup switches the current site between Auto, Always on and Off, and the change applies live. Sample pages are in the source repository: store/demo/index.html (general reflow) and test/fixtures/collection.html (a wide data table that becomes cards below 760px; in a desktop window choose Always on in the popup first, because its width media queries count as responsive on desktop, while on a phone Auto handles it). Serve them over http (e.g. `python3 -m http.server`), because content scripts don't run on file:// URLs.
+> To test: open an old fixed-width site (no "width=device-width" viewport) in a window about 400px wide; it reflows instead of scrolling sideways. The popup switches the site between Auto, Always on and Off, applied live. Sample pages in the source repo: store/demo/index.html and test/fixtures/collection.html (a wide table that becomes cards below 760px; on desktop choose Always on first, as its media queries count as responsive there). Serve them over http (e.g. python3 -m http.server); content scripts don't run on file:// URLs.
 
 ## Privacy policy
 Optional on AMO (no data is collected). To include one, paste the text of `PRIVACY.md`.
