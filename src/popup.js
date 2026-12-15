@@ -77,7 +77,8 @@ async function showStatus(tab) {
 }
 
 (async () => {
-  $('version').textContent = `Version ${api.runtime.getManifest().version}`;
+  const manifest = api.runtime.getManifest();
+  $('version').textContent = `Version ${manifest.version}${/\(dev\)/.test(manifest.name) ? ' (dev build)' : ''}`;
   const settings = await getSettings();
   const enabled = $('enabled');
   enabled.checked = settings.enabled;

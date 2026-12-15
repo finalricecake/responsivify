@@ -16,7 +16,20 @@ const base = JSON.parse(readFileSync(join(src, 'manifest.json'), 'utf8'));
 
 const targets = {
   chrome: (m) => m,
-  firefox: (m) => ({
+  firefox: (m) => firefoxManifest(m),
+  // For loading unsigned in desktop Firefox (about:debugging -> Load Temporary Add-on).
+  // Own id and name, so it can run next to the signed add-on without replacing it.
+  'firefox-dev': (m) => {
+    const f = firefoxManifest(m);
+    f.name = `${m.name} (dev)`;
+    f.action = { ...f.action, default_title: `${m.action.default_title} (dev)` };
+    f.browser_specific_settings.gecko.id = 'responsivify-dev@localhost';
+    return f;
+  },
+};
+
+function firefoxManifest(m) {
+  return {
     ...m,
     browser_specific_settings: {
       gecko: {
@@ -27,8 +40,8 @@ const targets = {
       },
       gecko_android: { strict_min_version: '142.0' },
     },
-  }),
-};
+  };
+}
 
 const GECKO_ID = '{b3d736bc-8f73-4abe-8f03-dda5a84bcb53}';
 

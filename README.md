@@ -34,7 +34,9 @@ Run `npm ci` first.
 
 ## Install (development)
 - Chrome / Edge: chrome://extensions -> Developer mode -> Load unpacked -> `dist/chrome`.
-- Firefox: about:debugging#/runtime/this-firefox -> Load Temporary Add-on -> `dist/firefox/manifest.json`.
+- Firefox: about:debugging#/runtime/this-firefox -> Load Temporary Add-on -> `dist/firefox-dev/manifest.json`
+  (or `dist/responsivify-firefox-dev-<version>.zip`). The dev build is named "Responsivify (dev)" and has
+  its own add-on id, so it runs next to the signed add-on; never upload it to addons.mozilla.org.
 
 ## Firefox add-on id
 The id in `scripts/build.mjs` (`GECKO_ID`) is the add-on's permanent identity on
