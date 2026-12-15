@@ -56,9 +56,7 @@ export async function launch({ phone = true, addon = true } = {}) {
   const binary = process.env.FIREFOX_BIN;
   const driverPath = process.env.GECKODRIVER;
   if (!binary || !driverPath) throw new Error('set FIREFOX_BIN and GECKODRIVER');
-  // -remote-allow-system-access lets tests open the popup page through Firefox's own UI code
-  // (Firefox 138+ refuses to navigate to moz-extension:// URLs from WebDriver otherwise).
-  const o = new firefox.Options().setBinary(binary).addArguments('-headless', '-remote-allow-system-access');
+  const o = new firefox.Options().setBinary(binary).addArguments('-headless');
   const prefs = {
     'extensions.webextensions.uuids': JSON.stringify({ [ADDON_ID]: ADDON_UUID }),
     'browser.shell.checkDefaultBrowser': false,
@@ -78,7 +76,9 @@ export async function launch({ phone = true, addon = true } = {}) {
   for (const [k, v] of Object.entries(prefs)) o.setPreference(k, v);
   const size = phone ? PHONE : { width: 1280, height: 900 };
   const env = { ...process.env, MOZ_HEADLESS_WIDTH: String(size.width), MOZ_HEADLESS_HEIGHT: String(size.height) };
-  const service = new firefox.ServiceBuilder(driverPath).setEnvironment(env);
+  // --allow-system-access lets tests open the popup page through Firefox's own UI code
+  // (Firefox 138+ refuses WebDriver navigation to moz-extension:// URLs). Needs geckodriver 0.36+.
+  const service = new firefox.ServiceBuilder(driverPath).addArguments('--allow-system-access').setEnvironment(env);
   const driver = await new Builder().forBrowser('firefox').setFirefoxOptions(o).setFirefoxService(service).build();
   await driver.manage().window().setRect(size);
   if (addon) await driver.installAddon(buildXpi(), true);

@@ -40,12 +40,31 @@ jobs:
       - name: Test the Chrome build in Chromium
         run: npm run test:chrome
 
+      - name: Install the current Firefox release
+        uses: browser-actions/setup-firefox@v1
+        with:
+          firefox-version: latest
+
+      - name: Install geckodriver
+        uses: browser-actions/setup-geckodriver@latest
+        with:
+          token: ${{ github.token }}
+
+      - name: Check Firefox is one of the latest 3 releases
+        run: |
+          latest=$(curl -sSf https://product-details.mozilla.org/1.0/firefox_versions.json | jq -r .LATEST_FIREFOX_VERSION)
+          installed=$(firefox --version | grep -oE '[0-9]+' | head -1)
+          echo "Installed Firefox $installed, current release $latest"
+          if [ "$installed" -lt $(( ${latest%%.*} - 2 )) ]; then
+            echo "::error::Firefox $installed is older than the latest 3 releases (current: $latest)."
+            exit 1
+          fi
+
       - name: Test the Firefox build in Firefox
-        # Firefox and geckodriver come preinstalled on GitHub's ubuntu runners.
         run: |
           export FIREFOX_BIN="$(command -v firefox)"
-          export GECKODRIVER="$GECKOWEBDRIVER/geckodriver"
-          "$FIREFOX_BIN" --version
+          export GECKODRIVER="$(command -v geckodriver)"
+          "$GECKODRIVER" --version | head -1
           npm run test:firefox
 
       - name: Lint with Mozilla's add-on checker

@@ -16,7 +16,8 @@ Run `npm ci` first.
 - `npm test` – both suites below.
 - `npm run test:chrome` – the Chrome build in Chromium (Playwright).
 - `npm run test:firefox` – the Firefox build in real Firefox, set up like Firefox for Android.
-  Needs `FIREFOX_BIN` (Firefox 128+) and `GECKODRIVER`. Firefox's font inflation can't be
+  Needs `FIREFOX_BIN` and `GECKODRIVER` (0.36+). Test with one of the latest 3 Firefox releases;
+  the release workflow installs the current one and fails if it is older than that. Firefox's font inflation can't be
   reproduced in headless desktop Firefox, so only the CSS that disables it is checked.
 - `npm run lint` – build, then run Mozilla's add-on linter (same checks as AMO).
 
