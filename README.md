@@ -25,7 +25,11 @@ addons.mozilla.org. Never change it after the first upload.
 ## How it works
 - Overflow-driven: only elements that stick out past the viewport are touched.
 - Fixed widths reset, floats unfloated, flex rows wrap, fixed grids become auto-fit,
-  layout tables stack, data tables scroll sideways, images/video/iframes scale.
+  layout tables stack, images/video/iframes scale. Wide data tables on narrow screens become
+  one card per row, labelled from the header row; other data tables scroll sideways.
+- On touch devices, a page laid out at a desktop width (no device-width viewport) counts as
+  not responsive, whatever media queries it has. Firefox font inflation is turned off on pages
+  it fixes (`-moz-text-size-adjust:none`).
 - Images squashed by `max-width:100%` plus an author height get their aspect ratio back
   (object-fit crops and deliberate stretches are left alone).
 - Elements inside intentional scrollers and sliders are left alone.

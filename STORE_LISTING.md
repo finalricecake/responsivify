@@ -16,7 +16,7 @@ Responsivify fixes that while the page loads. It finds the parts of a page that 
 • Rows of items wrap onto new lines
 • Fixed grids rearrange into as many columns as fit
 • Tables used for page layout stack into a single column
-• Data tables keep their columns and scroll sideways on their own, so the rest of the page doesn't have to
+• Wide data tables turn into easy-to-read cards on phones, one per row, labelled with the column names; smaller tables keep their columns and scroll sideways on their own
 • Images, videos and embeds scale down and keep their proportions
 
 It adjusts as you go. Make the window narrower and the page reflows; make it wider again and the original layout comes back. Content that loads after the page has opened is handled too.
@@ -42,12 +42,12 @@ Some very unusual layouts may still need a sideways scroll. If a site looks wors
 ## Tags
 accessibility, mobile, layout, responsive, reader, zoom
 
-## Release notes: 0.2.2
+## Release notes: 0.3.0
 If an earlier version is already on AMO:
 
-> New icon. The add-on package now also includes the license (MIT) and privacy policy. No changes to how pages are reflowed.
+> Wide tables are now much easier to read on phones: each row becomes a card labelled with the column names, and empty cells are hidden. Fixed: on phones, some fixed-width sites (for example ones with a desktop-only layout but mobile-style stylesheets) were wrongly treated as already mobile-friendly and left unfixed. Fixed: Firefox for Android no longer enlarges some text to giant sizes on pages Responsivify has reflowed.
 
-If 0.2.2 is the first version you submit:
+If 0.3.0 is the first version you submit:
 
 > First public release. Responsivify reflows fixed-width websites to fit your window or phone screen: wide columns, layout tables, grids, images and embeds are resized so you no longer need to scroll sideways. Pages that are already responsive are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+- Wide data tables on narrow screens become labelled cards, one per row (thumbnails beside the
+  details, empty cells hidden). Small or unlabellable tables still scroll sideways.
+- Fixed: on phones, pages without a device-width viewport but with width media queries were
+  wrongly skipped as responsive (e.g. boardgamegeek.com collection pages).
+- Fixed: Firefox for Android font inflation made text giant on reflowed pages.
+- Tests run in an emulated phone as well as desktop windows.
+
 ## 0.2.2
 - New icon, at 16, 32, 48, 96 and 128px.
 

@@ -28,15 +28,24 @@
     layout: 'data-rsp-layout', // layout table -> stack cells
     clip: 'data-rsp-clip', // last resort: scroll inside the element
     media: 'data-rsp-media', // image/video squashed by max-width: restore aspect ratio
+    cards: 'data-rsp-cards', // wide data table on a narrow screen -> one card per row
+    head: 'data-rsp-head', // header row of a cards table (hidden; its text becomes labels)
+    label: 'data-rsp-label', // cell label, taken from its column header
+    empty: 'data-rsp-empty', // empty cell in a cards table (hidden)
+    thumb: 'data-rsp-thumb', // image-only cell in a cards table (floated beside the rest)
   };
   const ALL_ATTRS = Object.values(A);
 
   const MAX_PASSES = 6;
   const MAX_SCAN = 20000;
   const MAX_SIBLINGS = 30;
+  // Data tables turn into cards only below this viewport width, and only when they are
+  // clearly too wide; otherwise they keep their columns and scroll sideways.
+  const CARDS_MAX_VW = 760;
+  const CARDS_MIN_OVERFLOW = 1.25;
 
   const CSS = `
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-moz-text-size-adjust:none}
 body{overflow-wrap:break-word}
 img,video,canvas,picture,iframe,embed,object{max-width:100%}
 img,video{height:auto}
@@ -53,6 +62,22 @@ pre{max-width:100%;overflow-x:auto}
 [${A.media}]{height:auto!important}
 
 table[${A.data}]{display:block!important;max-width:100%!important;overflow-x:auto!important;width:auto!important}
+
+table[${A.cards}],
+table[${A.cards}]>:is(thead,tbody,tfoot){display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+table[${A.cards}]>tr,
+table[${A.cards}]>:is(thead,tbody,tfoot)>tr{display:flow-root!important;padding:.5em 0!important;border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)!important}
+table[${A.cards}] tr[${A.head}]{display:none!important}
+table[${A.cards}]>tr>:is(td,th),
+table[${A.cards}]>:is(thead,tbody,tfoot)>tr>:is(td,th){
+  display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;height:auto!important;box-sizing:border-box!important;
+  border:0!important;padding:.15em .5em!important;text-align:start!important;white-space:normal!important
+}
+table[${A.cards}] [${A.label}]{display:flex!important;gap:.75em;align-items:baseline}
+table[${A.cards}] [${A.label}]>*{min-width:0}
+table[${A.cards}] [${A.label}]::before{content:attr(${A.label});flex:0 0 7.5em;font-weight:bold;opacity:.7}
+table[${A.cards}] [${A.empty}]{display:none!important}
+table[${A.cards}] [${A.thumb}]{float:left!important;max-width:35%!important;margin-inline-end:.5em!important}
 
 table[${A.layout}],
 table[${A.layout}]>:is(tbody,thead,tfoot,tr),
@@ -123,9 +148,22 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
     return m ? m.getAttribute('content') || '' : null;
   }
 
+  // On a phone, a page without a device-width viewport is laid out at a desktop width
+  // (about 980px) and zoomed out, so its width media queries never fire there. Measured
+  // once, before we inject our own viewport meta (which changes the layout width).
+  let desktopFallback;
+  function inDesktopFallbackViewport() {
+    if (desktopFallback === undefined) {
+      const touch = matchMedia('(pointer: coarse)').matches;
+      desktopFallback = touch && document.documentElement.clientWidth > screen.width * 1.15;
+    }
+    return desktopFallback;
+  }
+
   function looksResponsive() {
     const vp = pageViewportContent();
     if (vp && /width\s*=\s*device-width/i.test(vp)) return true;
+    if (inDesktopFallbackViewport()) return false;
     return hasWidthMediaQueries();
   }
 
@@ -177,6 +215,48 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
     return !!table.querySelector(':scope > caption, :scope > thead, :scope > tbody > tr > th, :scope > tr > th');
   }
 
+  // Column labels for showing a data table as cards: the last thead row, or else the first
+  // row made only of <th>. Returns null when the table can't be labelled reliably.
+  function cardLabels(table) {
+    const rows = Array.from(table.rows);
+    if (rows.length < 3) return null;
+    let head = table.tHead && table.tHead.rows.length ? table.tHead.rows[table.tHead.rows.length - 1] : null;
+    if (!head) head = rows.find((r) => r.cells.length > 1 && Array.from(r.cells).every((c) => c.tagName === 'TH')) || null;
+    if (!head) return null;
+    for (const r of rows) for (const c of r.cells) if (c.rowSpan > 1) return null; // can't map columns
+    const labels = [];
+    for (const c of head.cells) {
+      const text = (c.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      for (let i = 0; i < c.colSpan; i++) labels.push(text);
+    }
+    if (labels.filter(Boolean).length < 2) return null;
+    return { head, labels, headRows: table.tHead ? Array.from(table.tHead.rows) : [head] };
+  }
+
+  const HAS_CONTENT = 'img,svg,input,button,select,textarea,video,canvas,iframe,object,embed';
+
+  function applyCards(table, { headRows, labels }) {
+    table.setAttribute(A.cards, '');
+    for (const r of headRows) r.setAttribute(A.head, '');
+    for (const r of table.rows) {
+      if (headRows.includes(r)) continue;
+      let col = 0;
+      for (const c of r.cells) {
+        const label = labels[col];
+        col += c.colSpan;
+        if (!(c.textContent || '').trim() && !c.querySelector(HAS_CONTENT)) {
+          c.setAttribute(A.empty, '');
+          continue;
+        }
+        if (!(c.textContent || '').trim() && c.querySelector('img,svg,picture,video,canvas')) {
+          c.setAttribute(A.thumb, ''); // picture only: no label, sits beside the details
+          continue;
+        }
+        if (label) c.setAttribute(A.label, label);
+      }
+    }
+  }
+
   function planPass(vw) {
     const all = document.body ? document.body.querySelectorAll('*') : [];
     const limit = Math.min(all.length, MAX_SCAN);
@@ -225,6 +305,10 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
         parent,
         tag: el.tagName,
         isData: el.tagName === 'TABLE' && isDataTable(el),
+        cards:
+          el.tagName === 'TABLE' && vw <= CARDS_MAX_VW && r.width > vw * CARDS_MIN_OVERFLOW && isDataTable(el)
+            ? cardLabels(el)
+            : null,
         absolute: cs.position === 'absolute' && r.right > vw + 1,
         floating,
         siblings:
@@ -253,8 +337,11 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
     for (const p of plan) {
       const { el } = p;
       if (p.tag === 'TABLE') {
-        if (el.hasAttribute(A.data) || el.hasAttribute(A.layout)) {
+        if (el.hasAttribute(A.data) || el.hasAttribute(A.layout) || el.hasAttribute(A.cards)) {
           set(el, A.clip); // already reflowed but still too wide
+        } else if (p.cards) {
+          applyCards(el, p.cards);
+          changed = true;
         } else {
           set(el, p.isData ? A.data : A.layout);
         }
