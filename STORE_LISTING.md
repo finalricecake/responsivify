@@ -78,7 +78,7 @@ If 0.3.1 is the first version you submit:
 > First public release. Responsivify reflows fixed-width websites to fit your window or phone screen, so you no longer need to scroll sideways: wide columns, layout tables, grids, images and embeds are resized, and wide data tables on phones become easy-to-read cards labelled with the column names. Pages that are already mobile-friendly are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 
 ## Notes to reviewer
-AMO limit: 3000 characters (this text: 2748).
+AMO limit: 3000 characters (this text: 2799).
 
 > Changes since 0.3.1 (content.js, popup.js, popup.html, popup.css):
 > - Viewport: the content script no longer edits the page's own viewport tags. It appends its own <meta name="viewport" content="width=device-width, initial-scale=1"> to the end of <head>, and a MutationObserver moves it back to the end if the page adds or changes a viewport tag (at most 50 times per page), because some sites add a desktop-width tag from script that would otherwise win. Turning the add-on off for the site removes the tag and the observer.
@@ -94,7 +94,7 @@ AMO limit: 3000 characters (this text: 2748).
 > - host_permissions (http/https, same patterns as the content script): lets the popup offer an "Allow access to websites" button (permissions.request() on click) when site access is missing.
 > - The popup gets a status line from the content script via tabs.sendMessage / runtime.onMessage: its decision for the tab and how many elements it changed. No page content is sent.
 >
-> To test: open an old fixed-width page in a window about 400px wide; it reflows instead of scrolling sideways, and the popup shows the status. Test pages in the source repo, served over http (e.g. python3 -m http.server): test/fixtures/collection-scroll.html (table in a scrolling box becomes cards) and test/fixtures/vp-late.html (page adds a width=1024 viewport tag after load).
+> To test: open an old fixed-width page in a window about 400px wide; it reflows instead of scrolling sideways, and the popup shows the status. Test pages in the source repo, served over http (e.g. python3 -m http.server): test/fixtures/collection-scroll.html (table in a scrolling box becomes cards) test/fixtures/vp-late.html (page adds a width=1024 viewport tag after load) and test/fixtures/sortable.html (tap a Sort by button).
 
 ## Privacy policy
 Optional on AMO (no data is collected). To include one, paste the text of `PRIVACY.md`.
