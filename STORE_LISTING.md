@@ -59,6 +59,11 @@ If 0.3.1 is the first version you submit:
 > First public release. Responsivify reflows fixed-width websites to fit your window or phone screen, so you no longer need to scroll sideways: wide columns, layout tables, grids, images and embeds are resized, and wide data tables on phones become easy-to-read cards labelled with the column names. Pages that are already mobile-friendly are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 
 ## Notes to reviewer
+> Changes in 0.3.1 (popup.js, popup.html, popup.css, content.js, manifest.json):
+> - The popup shows the add-on version and a status line for the current tab. It gets the status by tabs.sendMessage to the content script, which answers from a runtime.onMessage listener with what it decided for the page (fixing it, left alone as responsive, or off) and how many elements it changed. No page content is included and nothing leaves the browser.
+> - manifest.json now declares host_permissions for http/https, the same patterns the content script already matches, so no new access. If permissions.contains() shows that site access hasn't been granted (or was revoked), the popup shows an "Allow access to websites" button that calls permissions.request() on click, then reloads the tab.
+> - To see it: open a fixed-width page, open the popup and read the status line. To see the permission button, remove the add-on's website access in its settings, reload the page and open the popup.
+>
 > Responsivify has no build-time code processing: content.js, popup.js, popup.html and popup.css are hand-written and shipped as-is. The only build step copies the files (plus LICENSE and PRIVACY.md) and adds browser_specific_settings to manifest.json. There is no remote code, no network requests, no eval or innerHTML, and no data collection (data_collection_permissions: none). Source: https://github.com/finalricecake/responsivify
 >
 > Permissions:
