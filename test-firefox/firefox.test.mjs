@@ -330,3 +330,19 @@ test('sort bar: spaces added for line breaks are removed when the cards go', asy
   await d.manage().window().setRect({ width: 412, height: 915 });
   assert.equal(html, 'Your<br>Rating');
 });
+
+// BGG's search toolbar is a layout table with nowrap cells: stacking the cells isn't enough,
+// the cell's contents must be allowed to wrap too, or the page widens and the phone zooms out.
+test('toolbar in a nowrap layout-table cell wraps instead of widening the page', async () => {
+  await open('collection-scroll.html');
+  const m = await metrics(d);
+  const right = await d.executeScript(() => Math.round(document.querySelector('table.toolbar input[value=Clear]').getBoundingClientRect().right));
+  assert.ok(m.scrollWidth <= m.layoutWidth + 1, `page is ${m.scrollWidth}px wide on a ${m.layoutWidth}px layout`);
+  assert.ok(right <= m.layoutWidth + 1, `Clear button sticks out to ${right}px`);
+});
+
+test('controls in a nowrap container wrap instead of widening the page', async () => {
+  await open('nowrap-toolbar.html');
+  const m = await metrics(d);
+  assert.ok(m.scrollWidth <= m.layoutWidth + 1, `page is ${m.scrollWidth}px wide on a ${m.layoutWidth}px layout`);
+});

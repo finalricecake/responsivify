@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.8
+- Fixed: a toolbar (such as BGG's search box with Go and Clear) could stay on one line wider than
+  the screen, so phones zoomed the whole page out. Stacked layout-table cells may now wrap, and so
+  may any container whose no-wrap setting is the only thing pushing its controls off-screen.
+
 ## 0.3.7
 - Sorting in card view: when the table's header has sort controls (links, buttons, aria-sort,
   a "sort" class or a pointer cursor), the header row is shown above the cards as a "Sort by"

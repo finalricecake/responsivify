@@ -131,3 +131,12 @@ test('sort bar: sortable headers shown as buttons and they still sort', async ()
   assert.equal(await p2.$eval('#games tbody tr', (r) => r.cells[0].textContent), 'Cascadia');
   await p2.close();
 });
+
+for (const file of ['collection-scroll.html', 'nowrap-toolbar.html']) {
+  test(`${file}: toolbar in a nowrap container wraps instead of widening the page`, async () => {
+    const page = await open(file);
+    const m = await metrics(page);
+    assert.ok(m.scrollWidth <= m.vw + 1, `page is ${m.scrollWidth}px wide on ${m.vw}px`);
+    await page.close();
+  });
+}

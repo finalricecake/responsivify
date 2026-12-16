@@ -120,7 +120,8 @@ table[${A.layout}]>:is(tbody,thead,tfoot,tr),
 table[${A.layout}]>:is(tbody,thead,tfoot)>tr,
 table[${A.layout}]>tr>:is(td,th),
 table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
-  display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important
+  display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+  white-space:normal!important /* stacked cells often carry nowrap, which keeps toolbars on one too-long line */
 }
 `;
 
@@ -468,9 +469,15 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
       const gridCols = (c) => (c.gridTemplateColumns && c.gridTemplateColumns !== 'none' ? c.gridTemplateColumns.split(/\s+/).length : 0);
       const floating = cs.cssFloat && cs.cssFloat !== 'none';
 
+      // An inline item (form control, link, button...) that sticks out only because its
+      // container forbids wrapping: let the container wrap instead.
+      const nowrapParent =
+        !!parent && /^inline/.test(cs.display) && /^(nowrap|pre)$/.test(getComputedStyle(parent).whiteSpace) ? parent : null;
+
       plan.push({
         el,
         parent,
+        nowrapParent,
         tag: el.tagName,
         isData: el.tagName === 'TABLE' && isDataTable(el),
         cards:
@@ -525,6 +532,7 @@ table[${A.layout}]>:is(tbody,thead,tfoot)>tr>:is(td,th){
         if (p.selfWrap) set(el, A.wrap);
         if (p.selfGrid) set(el, A.grid);
       }
+      if (p.nowrapParent) set(p.nowrapParent, A.fix); // A.fix includes white-space:normal
       if (p.parentWrap) set(p.parent, A.wrap);
       if (p.parentGrid) set(p.parent, A.grid);
     }
