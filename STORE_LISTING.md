@@ -83,9 +83,9 @@ If 0.3.1 is the first version you submit:
 > First public release. Responsivify reflows fixed-width websites to fit your window or phone screen, so you no longer need to scroll sideways: wide columns, layout tables, grids, images and embeds are resized, and wide data tables on phones become easy-to-read cards labelled with the column names. Pages that are already mobile-friendly are left alone, and you can choose Auto, Always on or Off for each site from the toolbar button. No data is collected.
 
 ## Notes to reviewer
-AMO limit: 3000 characters (this text: 2403).
+AMO limit: 3000 characters (this text: 2434).
 
-> Changes in 0.3.8 (content.js only, two small CSS/layout rules):
+> Changes in 0.3.8 (content.js, two small layout rules; manifest.json only changes the version):
 > - Layout tables that Responsivify stacks into one column now also get white-space:normal on their cells. Sites often set nowrap on those cells, which kept a toolbar (search box and buttons) on one line wider than the screen.
 > - When an inline element (e.g. a form control or button) sticks out past the window only because its parent has white-space:nowrap, the parent gets the existing data-rsp-fix mark, which lets it wrap.
 > No new permissions, messages or stored data. Test pages in the source repo: test/fixtures/collection-scroll.html (toolbar) and test/fixtures/nowrap-toolbar.html.
